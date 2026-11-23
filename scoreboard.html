@@ -667,8 +667,15 @@
     S = JSON.parse(undo.pop()); render(true);
   };
   $("btn-undo").onclick = doUndo;
+  let newArmed = 0;
   $("btn-new").onclick = () => {
-    if (!confirm("Start a new game? Scores, clock and timeouts reset; teams are kept.")) return;
+    const btn = $("btn-new");
+    if (Date.now() - newArmed > 3000) {
+      newArmed = Date.now(); btn.textContent = "Tap again to reset";
+      setTimeout(() => { if (Date.now() - newArmed >= 3000) btn.textContent = "New game"; }, 3050);
+      return;
+    }
+    newArmed = 0; btn.textContent = "New game";
     snapshot();
     const keep = { away: S.away, home: S.home };
     S = freshState();
