@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gameday Scoreboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07090c;
+    --panel: #10141a;
+    --panel-2: #171c24;
+    --line: #262d38;
+    --text: #eef2f7;
+    --muted: #8b95a5;
+    --led: #ffb22e;
+    --led-glow: rgba(255, 178, 46, .55);
+    --red: #ff3b3b;
+    --flag: #ffd400;
+    --font: "Oswald", "Arial Narrow", Impact, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: radial-gradient(ellipse at top, #141a23 0%, var(--bg) 60%) fixed;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+
+  /* ---------- Scoreboard ---------- */
+  .board {
+    position: relative;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #050608;
+    border: 2px solid #1d232c;
+    box-shadow: 0 0 0 6px #0b0e12, 0 30px 80px rgba(0,0,0,.7), inset 0 0 60px rgba(0,0,0,.9);
+    display: grid;
+    grid-template-columns: 1fr minmax(0, .82fr) 1fr;
+    grid-template-rows: auto auto;
+  }
+  /* LED dot-matrix texture */
+  .board::after {
+    content: "";
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(0,0,0,.38) 28%, transparent 30%);
+    background-size: 4px 4px;
+    mix-blend-mode: multiply;
+    z-index: 5;
+  }
+
+  .team {
+    --c1: #333; --c2: #999; --on: #fff;
+    position: relative;
+    padding: clamp(10px, 2.2vw, 24px) clamp(10px, 2.4vw, 28px) clamp(14px, 2.4vw, 26px);
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%),
+      linear-gradient(135deg, var(--c1) 0%, color-mix(in srgb, var(--c1) 55%, #000) 100%);
+    color: var(--on);
+    display: flex; flex-direction: column; gap: clamp(4px, 1vw, 10px);
+    min-width: 0;
+  }
+  .team::before { /* secondary color stripe */
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    height: clamp(5px, .8vw, 9px); background: var(--c2);
+  }
+  .team.home { text-align: right; }
+  .team-head { display: flex; align-items: center; gap: clamp(6px, 1vw, 12px); min-width: 0; }
+  .team.home .team-head { flex-direction: row-reverse; }
+  .abbr {
+    font-weight: 700; letter-spacing: .04em;
+    font-size: clamp(20px, 4.2vw, 46px); line-height: 1;
+  }
+  .names { min-width: 0; line-height: 1.05; }
+  .city { font-size: clamp(9px, 1.3vw, 15px); opacity: .8; text-transform: uppercase; letter-spacing: .12em; }
+  .name { font-size: clamp(11px, 1.9vw, 22px); font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .poss {
+    margin-left: auto; width: clamp(22px, 3.4vw, 40px); flex: none;
+    opacity: 0; transform: scale(.6); transition: opacity .25s, transform .25s;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  }
+  .team.home .poss { margin-left: 0; margin-right: auto; }
+  .team.has-ball .poss { opacity: 1; transform: scale(1); }
+  .score {
+    font-weight: 700; font-variant-numeric: tabular-nums;
+    font-size: clamp(64px, 14vw, 168px); line-height: .9;
+    text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 30px rgba(255,255,255,.15);
+  }
+  .score.bump { animation: bump .6s ease; }
+  @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.14); } 100% { transform: scale(1); } }
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .team.home .meta { flex-direction: row-reverse; }
+  .tos { display: flex; gap: clamp(4px, .7vw, 8px); }
+  .tos i {
+    display: block; width: clamp(16px, 2.6vw, 32px); height: clamp(5px, .8vw, 8px);
+    border-radius: 3px; background: var(--on); opacity: .95;
+    box-shadow: 0 0 8px rgba(255,255,255,.4);
+  }
+  .tos i.used { opacity: .18; box-shadow: none; }
+  .record { font-size: clamp(10px, 1.5vw, 17px); opacity: .85; letter-spacing: .08em; }
+
+  .center {
+    background: linear-gradient(180deg, #0d1014, #050608);
+    border-left: 2px solid #1d232c; border-right: 2px solid #1d232c;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(2px, .8vw, 8px);
+    padding: clamp(8px, 1.6vw, 18px) 6px;
+    text-align: center;
+  }
+  .qtr {
+    font-size: clamp(13px, 2.2vw, 26px); font-weight: 600; letter-spacing: .16em;
+    color: #fff; text-transform: uppercase;
+  }
+  .clock {
+    font-weight: 700; font-variant-numeric: tabular-nums;
+    font-size: clamp(36px, 8.4vw, 100px); line-height: 1;
+    color: var(--led);
+    text-shadow: 0 0 18px var(--led-glow), 0 0 2px var(--led);
+  }
+  .clock.stopped { opacity: .82; }
+  .clock.low { color: var(--red); text-shadow: 0 0 18px rgba(255,59,59,.55); }
+  .playclock {
+    display: flex; align-items: center; gap: 8px;
+    font-size: clamp(10px, 1.3vw, 14px); letter-spacing: .2em; color: var(--muted);
+  }
+  .playclock b {
+    font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: 0;
+    font-size: clamp(20px, 3.6vw, 42px); color: #fff; min-width: 2ch;
+    padding: 0 .25em; border-radius: 6px; background: #1a1f27;
+    text-shadow: 0 0 10px rgba(255,255,255,.35);
+  }
+  .playclock b.warn { color: var(--red); text-shadow: 0 0 12px rgba(255,59,59,.6); }
+  .playclock b.expired { animation: blink .5s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .15; } }
+
+  .situation {
+    grid-column: 1 / -1;
+    display: flex; align-items: stretch; justify-content: center;
+    background: #0b0e12; border-top: 2px solid #1d232c;
+    font-size: clamp(12px, 2vw, 24px); letter-spacing: .1em; text-transform: uppercase;
+    min-height: clamp(34px, 4.6vw, 54px);
+  }
+  .situation > div { display: flex; align-items: center; gap: .5em; padding: 0 clamp(10px, 2vw, 28px); }
+  .situation > div + div { border-left: 2px solid #1d232c; }
+  .situation .lbl { color: var(--muted); font-size: .75em; }
+  .situation b { font-weight: 600; color: #fff; }
+  .flagtag {
+    background: var(--flag); color: #111; font-weight: 700; letter-spacing: .2em;
+    display: none !important;
+  }
+  .board.flag-on .flagtag { display: flex !important; animation: blink 1s steps(2) infinite; }
+  .redzone { color: var(--red) !important; }
+
+  /* Event banner */
+  .banner {
+    --bc: #000; --bt: #fff;
+    position: absolute; inset: 0; z-index: 4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background:
+      repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 22px, transparent 22px 44px),
+      linear-gradient(135deg, var(--bc), color-mix(in srgb, var(--bc) 50%, #000));
+    color: var(--bt);
+    text-transform: uppercase; text-align: center;
+    clip-path: inset(0 100% 0 0);
+    pointer-events: none;
+  }
+  .banner.show { animation: wipe 3.6s cubic-bezier(.7,0,.2,1) forwards; }
+  @keyframes wipe {
+    0% { clip-path: inset(0 100% 0 0); }
+    12% { clip-path: inset(0 0 0 0); }
+    86% { clip-path: inset(0 0 0 0); }
+    100% { clip-path: inset(0 0 0 100%); }
+  }
+  .banner .big {
+    font-weight: 700; letter-spacing: .06em; line-height: 1;
+    font-size: clamp(40px, 11vw, 140px);
+    text-shadow: 0 6px 0 rgba(0,0,0,.3);
+  }
+  .banner.show .big { animation: zoom 3.6s ease forwards; }
+  @keyframes zoom { 0% { transform: scale(1.6); opacity: 0; } 14% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.04); } }
+  .banner .sub { font-size: clamp(14px, 2.8vw, 34px); letter-spacing: .3em; font-weight: 500; opacity: .9; }
+
+  /* ---------- Controls ---------- */
+  .controls { margin-top: 22px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+  body.hide-controls .controls, body.hide-controls .hint { display: none; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px; min-width: 0;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 13px; letter-spacing: .2em; font-weight: 500;
+    text-transform: uppercase; color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2 .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--c1, #666); box-shadow: 4px 4px 0 -1px var(--c2, #999); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .row:last-child { margin-bottom: 0; }
+  .row .lbl { font-size: 12px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; min-width: 62px; }
+  button, input, select {
+    font-family: var(--font); font-size: 15px; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+  }
+  button {
+    padding: 8px 12px; cursor: pointer; letter-spacing: .06em; text-transform: uppercase;
+    transition: background .12s, border-color .12s, transform .05s;
+  }
+  button:hover { background: #212835; border-color: #3a4352; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: #1f6f43; border-color: #2a8f58; }
+  button.primary:hover { background: #26844f; }
+  button.primary.running { background: #8f2a2a; border-color: #b33a3a; }
+  button.accent { background: color-mix(in srgb, var(--c1, #444) 70%, #000); border-color: var(--c1, #555); }
+  button.accent:hover { background: var(--c1, #555); }
+  button.flag { background: #6b5a00; border-color: #b39600; }
+  button.on { outline: 2px solid var(--led); outline-offset: 1px; }
+  button.grow { flex: 1; }
+  input, select { padding: 7px 9px; min-width: 0; }
+  input[type=color] { padding: 2px; width: 40px; height: 34px; }
+  input.short { width: 76px; }
+  select { flex: 1; }
+  .kbd { font-size: 11px; color: var(--muted); }
+  .hint { margin-top: 12px; text-align: center; font-size: 13px; color: var(--muted); letter-spacing: .06em; }
+  .hint kbd {
+    font-family: var(--font); background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 4px; padding: 0 6px; color: var(--text);
+  }
+
+  body.fs { padding: 0; display: grid; place-items: center; }
+  body.fs .wrap { max-width: none; width: 100%; padding: 2vw; }
+
+  @media (max-width: 560px) {
+    body { padding: 10px; }
+    .board { border-radius: 10px; }
+    .situation { flex-wrap: wrap; }
+    .situation > div { padding: 4px 10px; }
+    .city { display: none; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="board" id="board">
+    <div class="team away" id="team-away"></div>
+    <div class="center">
+      <div class="qtr" id="qtr">1st</div>
+      <div class="clock" id="clock">15:00</div>
+      <div class="playclock">PLAY <b id="playclock">40</b></div>
+    </div>
+    <div class="team home" id="team-home"></div>
+    <div class="situation">
+      <div><b id="downdist">1st &amp; 10</b></div>
+      <div><span class="lbl">Ball on</span><b id="ballon">CIN 25</b></div>
+      <div class="flagtag">Flag</div>
+    </div>
+    <div class="banner" id="banner"><div class="big" id="banner-big"></div><div class="sub" id="banner-sub"></div></div>
+  </div>
+
+  <div class="hint">
+    <kbd>Space</kbd> game clock · <kbd>P</kbd> play clock 40 · <kbd>O</kbd> play clock 25 ·
+    <kbd>F</kbd> flag · <kbd>T</kbd> change possession · <kbd>Z</kbd> undo · <kbd>H</kbd> hide controls
+  </div>
+
+  <div class="controls">
+    <div class="card" id="ctl-away"></div>
+    <div class="card" id="ctl-home"></div>
+
+    <div class="card">
+      <h2>Clock</h2>
+      <div class="row">
+        <button class="primary grow" id="btn-clock">Start clock</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Quarter</span>
+        <button id="btn-qprev">◀</button>
+        <button class="grow" id="btn-qnext">Next quarter ▶</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Set</span>
+        <input class="short" id="in-clock" placeholder="15:00" inputmode="numeric">
+        <button id="btn-setclock">Set clock</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Play</span>
+        <button id="btn-p40">40</button>
+        <button id="btn-p25">25</button>
+        <button id="btn-pstop">Stop</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Situation</h2>
+      <div class="row">
+        <span class="lbl">Down</span>
+        <button data-down="1">1st</button><button data-down="2">2nd</button>
+        <button data-down="3">3rd</button><button data-down="4">4th</button>
+      </div>
+      <div class="row">
+        <span class="lbl">To go</span>
+        <input class="short" id="in-togo" placeholder="10">
+        <button id="btn-first">1st &amp; 10</button>
+        <button id="btn-goal">&amp; Goal</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Ball on</span>
+        <select id="in-side"></select>
+        <input class="short" id="in-yard" type="number" min="1" max="50" placeholder="25">
+      </div>
+      <div class="row">
+        <button class="flag grow" id="btn-flag">Throw flag</button>
+        <button class="grow" id="btn-turnover">Turnover</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Game</h2>
+      <div class="row">
+        <button class="grow" id="btn-undo">Undo</button>
+        <button class="grow" id="btn-fs">Fullscreen</button>
+      </div>
+      <div class="row">
+        <button class="grow" id="btn-hide">Hide controls</button>
+        <button class="grow" id="btn-new">New game</button>
+      </div>
+      <div class="row kbd">Game state is saved in this browser automatically.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TEAMS = [
+    ["ARI","Arizona","Cardinals","#97233F","#FFB612"],["ATL","Atlanta","Falcons","#A71930","#000000"],
+    ["BAL","Baltimore","Ravens","#241773","#9E7C0C"],["BUF","Buffalo","Bills","#00338D","#C60C30"],
+    ["CAR","Carolina","Panthers","#0085CA","#101820"],["CHI","Chicago","Bears","#0B162A","#C83803"],
+    ["CIN","Cincinnati","Bengals","#FB4F14","#000000"],["CLE","Cleveland","Browns","#311D00","#FF3C00"],
+    ["DAL","Dallas","Cowboys","#003594","#869397"],["DEN","Denver","Broncos","#FB4F14","#002244"],
+    ["DET","Detroit","Lions","#0076B6","#B0B7BC"],["GB","Green Bay","Packers","#203731","#FFB612"],
+    ["HOU","Houston","Texans","#03202F","#A71930"],["IND","Indianapolis","Colts","#002C5F","#A2AAAD"],
+    ["JAX","Jacksonville","Jaguars","#006778","#D7A22A"],["KC","Kansas City","Chiefs","#E31837","#FFB81C"],
+    ["LV","Las Vegas","Raiders","#000000","#A5ACAF"],["LAC","Los Angeles","Chargers","#0080C6","#FFC20E"],
+    ["LAR","Los Angeles","Rams","#003594","#FFA300"],["MIA","Miami","Dolphins","#008E97","#FC4C02"],
+    ["MIN","Minnesota","Vikings","#4F2683","#FFC62F"],["NE","New England","Patriots","#002244","#C60C30"],
+    ["NO","New Orleans","Saints","#D3BC8D","#101820"],["NYG","New York","Giants","#0B2265","#A71930"],
+    ["NYJ","New York","Jets","#125740","#FFFFFF"],["PHI","Philadelphia","Eagles","#004C54","#A5ACAF"],
+    ["PIT","Pittsburgh","Steelers","#FFB612","#101820"],["SF","San Francisco","49ers","#AA0000","#B3995D"],
+    ["SEA","Seattle","Seahawks","#002244","#69BE28"],["TB","Tampa Bay","Buccaneers","#D50A0A","#34302B"],
+    ["TEN","Tennessee","Titans","#0C2340","#4B92DB"],["WAS","Washington","Commanders","#5A1414","#FFB612"],
+  ];
+  const QMS = 15 * 60 * 1000, OTMS = 10 * 60 * 1000;
+  const KEY = "gameday-scoreboard-v1";
+  const SIDES = ["away", "home"];
+
+  const teamFrom = (abbr) => {
+    const t = TEAMS.find(x => x[0] === abbr);
+    return { abbr: t[0], city: t[1], name: t[2], c1: t[3], c2: t[4], record: "0-0", score: 0, timeouts: 3 };
+  };
+  const freshState = () => ({
+    away: teamFrom("PIT"), home: teamFrom("CIN"),
+    quarter: 1, clockMs: QMS, playMs: 40000,
+    possession: "home", down: 1, toGo: "10", side: "home", yard: 25, flag: false,
+    twoMinDone: {},
+  });
+
+  let S = freshState();
+  try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved && saved.home) S = Object.assign(freshState(), saved); } catch (e) {}
+  let clockRunning = false, playRunning = false, last = 0;
+  const undo = [];
+
+  const $ = (id) => document.getElementById(id);
+  const other = (side) => side === "home" ? "away" : "home";
+
+  function textOn(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.4 ? "#111" : "#fff";
+  }
+  const ordinal = (n) => ["", "1st", "2nd", "3rd", "4th"][n] || (n + "th");
+
+  function snapshot() {
+    undo.push(JSON.stringify(S));
+    if (undo.length > 80) undo.shift();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  /* ---------- Build team panels & controls ---------- */
+  const FOOTBALL = `<svg viewBox="0 0 64 40" aria-hidden="true"><ellipse cx="32" cy="20" rx="30" ry="18" fill="#7a3b16" stroke="#3b1a06" stroke-width="2"/><path d="M10 9 Q14 20 10 31 M54 9 Q50 20 54 31" stroke="#fff" stroke-width="2.5" fill="none"/><path d="M20 20H44" stroke="#fff" stroke-width="2.5"/><path d="M24 16v8M28 16v8M32 16v8M36 16v8M40 16v8" stroke="#fff" stroke-width="2.2"/></svg>`;
+
+  SIDES.forEach(side => {
+    $("team-" + side).innerHTML = `
+      <div class="team-head">
+        <div class="abbr"></div>
+        <div class="names"><div class="city"></div><div class="name"></div></div>
+        <div class="poss">${FOOTBALL}</div>
+      </div>
+      <div class="score">0</div>
+      <div class="meta"><div class="tos"><i></i><i></i><i></i></div><div class="record"></div></div>`;
+
+    const opts = TEAMS.map(t => `<option value="${t[0]}">${t[1]} ${t[2]}</option>`).join("");
+    $("ctl-" + side).innerHTML = `
+      <h2><span class="sw"></span><span class="ctl-title"></span> · ${side}</h2>
+      <div class="row">
+        <button class="accent grow" data-pts="6" data-ev="td">TD +6</button>
+        <button class="accent grow" data-pts="3" data-ev="fg">FG +3</button>
+      </div>
+      <div class="row">
+        <button class="grow" data-pts="1" data-ev="xp">XP +1</button>
+        <button class="grow" data-pts="2" data-ev="2pt">2PT +2</button>
+        <button class="grow" data-pts="2" data-ev="saf">Safety</button>
+        <button data-pts="-1">−1</button>
+      </div>
+      <div class="row">
+        <button class="grow" data-act="to">Timeout</button>
+        <button data-act="to-back">+TO</button>
+        <button class="grow" data-act="ball">Has ball</button>
+      </div>
+      <div class="row">
+        <select data-act="preset">${opts}</select>
+        <input class="short" data-act="record" placeholder="0-0" title="Record">
+      </div>
+      <div class="row">
+        <input data-act="name" placeholder="Team name" style="flex:1">
+        <input class="short" data-act="abbr" placeholder="ABBR" maxlength="4" style="width:64px">
+        <input type="color" data-act="c1" title="Primary color">
+        <input type="color" data-act="c2" title="Secondary color">
+      </div>`;
+
+    const ctl = $("ctl-" + side);
+    ctl.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.pts) addPoints(side, +b.dataset.pts, b.dataset.ev);
+      else if (b.dataset.act === "to") useTimeout(side);
+      else if (b.dataset.act === "to-back") { snapshot(); S[side].timeouts = Math.min(3, S[side].timeouts + 1); render(); }
+      else if (b.dataset.act === "ball") { snapshot(); S.possession = side; render(); }
+    });
+    ctl.addEventListener("change", (e) => {
+      const a = e.target.dataset.act, t = S[side];
+      if (a === "preset") {
+        snapshot();
+        const n = teamFrom(e.target.value);
+        Object.assign(t, { abbr: n.abbr, city: n.city, name: n.name, c1: n.c1, c2: n.c2 });
+      } else if (a === "record") t.record = e.target.value.trim();
+      else if (a === "name") { t.name = e.target.value.trim() || t.name; t.city = ""; }
+      else if (a === "abbr") t.abbr = (e.target.value.trim() || t.abbr).toUpperCase();
+      else if (a === "c1" || a === "c2") t[a] = e.target.value;
+      render(true);
+    });
+  });
+
+  /* ---------- Actions ---------- */
+  function addPoints(side, pts, ev) {
+    snapshot();
+    S[side].score = Math.max(0, S[side].score + pts);
+    const el = $("team-" + side).querySelector(".score");
+    el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+    const t = S[side];
+    if (ev === "td") { stopClock(); banner("Touchdown", t.name, t.c1); }
+    else if (ev === "fg") { stopClock(); banner("Field goal", "Good · " + t.name, t.c1); }
+    else if (ev === "saf") { stopClock(); banner("Safety", t.name, t.c1); }
+    else if (ev === "2pt") banner("2-pt good", t.name, t.c1);
+    render();
+  }
+  function useTimeout(side) {
+    if (S[side].timeouts <= 0) return;
+    snapshot();
+    S[side].timeouts--;
+    stopClock(); playRunning = false;
+    banner("Timeout", S[side].name + " · " + S[side].timeouts + " left", S[side].c1);
+    render();
+  }
+  function banner(big, sub, color, textColor) {
+    const b = $("banner");
+    b.style.setProperty("--bc", color);
+    b.style.setProperty("--bt", textColor || textOn(color));
+    $("banner-big").textContent = big;
+    $("banner-sub").textContent = sub || "";
+    b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+  }
+
+  function startClock() { if (S.clockMs > 0) { clockRunning = true; render(); } }
+  function stopClock() { clockRunning = false; render(); }
+  function toggleClock() { clockRunning ? stopClock() : startClock(); }
+  function playReset(sec) { S.playMs = sec * 1000; playRunning = true; render(); }
+
+  function setQuarter(q) {
+    snapshot();
+    stopClock();
+    const prev = S.quarter;
+    S.quarter = Math.max(1, Math.min(5, q));
+    S.clockMs = S.quarter === 5 ? OTMS : QMS;
+    S.playMs = 40000; playRunning = false;
+    if (S.quarter > prev && (S.quarter === 3 || S.quarter === 5)) {
+      SIDES.forEach(s => S[s].timeouts = S.quarter === 5 ? 2 : 3);
+    }
+    render();
+  }
+  function parseClock(v) {
+    v = v.trim(); if (!v) return null;
+    let m = 0, s = 0;
+    if (v.includes(":")) { [m, s] = v.split(":").map(Number); }
+    else if (v.length > 2) { m = +v.slice(0, -2); s = +v.slice(-2); }
+    else { s = +v; }
+    if (!isFinite(m) || !isFinite(s) || s >= 60 || m < 0 || s < 0) return null;
+    return (m * 60 + s) * 1000;
+  }
+
+  /* ---------- Rendering ---------- */
+  function fmtClock(ms) {
+    if (ms >= 60000) {
+      const t = Math.ceil(ms / 1000), m = Math.floor(t / 60), s = t % 60;
+      return m + ":" + String(s).padStart(2, "0");
+    }
+    return (Math.floor(ms / 100) / 10).toFixed(1);
+  }
+  function periodLabel() {
+    const q = S.quarter;
+    if (S.clockMs <= 0) {
+      if (q === 2) return "Halftime";
+      if (q === 4) return S.home.score === S.away.score ? "End of reg" : "Final";
+      if (q === 5) return S.home.score === S.away.score ? "Final / OT" : "Final / OT";
+      return "End " + ordinal(q);
+    }
+    return q === 5 ? "Overtime" : ordinal(q) + " Qtr";
+  }
+
+  function render(full) {
+    SIDES.forEach(side => {
+      const t = S[side], el = $("team-" + side), on = textOn(t.c1);
+      el.style.setProperty("--c1", t.c1);
+      el.style.setProperty("--c2", t.c2);
+      el.style.setProperty("--on", on);
+      el.querySelector(".abbr").textContent = t.abbr;
+      el.querySelector(".city").textContent = t.city;
+      el.querySelector(".name").textContent = t.name;
+      el.querySelector(".score").textContent = t.score;
+      el.querySelector(".record").textContent = t.record ? "(" + t.record + ")" : "";
+      el.querySelectorAll(".tos i").forEach((d, i) => d.classList.toggle("used", i >= t.timeouts));
+      el.classList.toggle("has-ball", S.possession === side);
+
+      const ctl = $("ctl-" + side);
+      ctl.style.setProperty("--c1", t.c1);
+      ctl.style.setProperty("--c2", t.c2);
+      ctl.querySelector(".ctl-title").textContent = t.abbr + " " + t.name;
+      ctl.querySelector('[data-act="ball"]').classList.toggle("on", S.possession === side);
+      ctl.querySelector('[data-act="to"]').textContent = "Timeout (" + t.timeouts + ")";
+      if (full !== false) {
+        const set = (a, v) => { const i = ctl.querySelector(`[data-act="${a}"]`); if (document.activeElement !== i) i.value = v; };
+        set("preset", TEAMS.some(x => x[0] === t.abbr) ? t.abbr : "");
+        set("record", t.record); set("name", t.name); set("abbr", t.abbr); set("c1", t.c1); set("c2", t.c2);
+      }
+    });
+
+    const clock = $("clock");
+    clock.textContent = fmtClock(S.clockMs);
+    clock.classList.toggle("stopped", !clockRunning);
+    clock.classList.toggle("low", S.clockMs > 0 && S.clockMs < 60000 && (S.quarter === 2 || S.quarter >= 4));
+    $("qtr").textContent = periodLabel();
+
+    const pc = $("playclock"), ps = Math.ceil(S.playMs / 1000);
+    pc.textContent = ps;
+    pc.classList.toggle("warn", ps <= 5);
+    pc.classList.toggle("expired", S.playMs <= 0);
+
+    const goal = S.toGo === "Goal";
+    $("downdist").textContent = ordinal(S.down) + " & " + S.toGo;
+    const sideAbbr = S[S.side].abbr;
+    $("ballon").textContent = S.yard === 50 ? "50" : sideAbbr + " " + S.yard;
+    const redzone = S.side !== S.possession && S.yard <= 20;
+    $("downdist").classList.toggle("redzone", goal || redzone);
+    $("board").classList.toggle("flag-on", S.flag);
+
+    const cb = $("btn-clock");
+    cb.textContent = clockRunning ? "Stop clock" : "Start clock";
+    cb.classList.toggle("running", clockRunning);
+    document.querySelectorAll("[data-down]").forEach(b => b.classList.toggle("on", +b.dataset.down === S.down));
+    $("btn-flag").textContent = S.flag ? "Pick up flag" : "Throw flag";
+    const sideSel = $("in-side");
+    sideSel.innerHTML = SIDES.map(s => `<option value="${s}">${S[s].abbr}</option>`).join("");
+    sideSel.value = S.side;
+    if (document.activeElement !== $("in-yard")) $("in-yard").value = S.yard;
+    if (document.activeElement !== $("in-togo")) $("in-togo").value = S.toGo;
+    $("btn-undo").disabled = !undo.length;
+    save();
+  }
+
+  /* ---------- Clock loop ---------- */
+  function tick(now) {
+    const dt = last ? now - last : 0; last = now;
+    let changed = false;
+    if (clockRunning) {
+      const before = S.clockMs;
+      S.clockMs = Math.max(0, S.clockMs - dt);
+      changed = true;
+      if ((S.quarter === 2 || S.quarter === 4) && before > 120000 && S.clockMs <= 120000 && !S.twoMinDone[S.quarter]) {
+        S.twoMinDone[S.quarter] = true;
+        S.clockMs = 120000; clockRunning = false;
+        banner("Two-minute warning", periodLabel(), "#1a1f27", "#ffb22e");
+      }
+      if (S.clockMs === 0) {
+        clockRunning = false; playRunning = false;
+        const lbl = periodLabel();
+        if (lbl === "Final" || lbl === "Final / OT") {
+          const w = S.home.score > S.away.score ? S.home : S.away;
+          banner("Final", w.name + " win " + Math.max(S.home.score, S.away.score) + "–" + Math.min(S.home.score, S.away.score), w.c1);
+        } else banner(lbl, S.away.abbr + " " + S.away.score + " · " + S.home.abbr + " " + S.home.score, "#1a1f27", "#fff");
+      }
+    }
+    if (playRunning) {
+      S.playMs = Math.max(0, S.playMs - dt);
+      changed = true;
+      if (S.playMs === 0) playRunning = false;
+    }
+    if (changed) render(false);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  /* ---------- Wire controls ---------- */
+  $("btn-clock").onclick = toggleClock;
+  $("btn-qnext").onclick = () => setQuarter(S.quarter + 1);
+  $("btn-qprev").onclick = () => setQuarter(S.quarter - 1);
+  $("btn-setclock").onclick = () => {
+    const ms = parseClock($("in-clock").value);
+    if (ms == null) { $("in-clock").value = ""; $("in-clock").placeholder = "mm:ss"; return; }
+    snapshot(); S.clockMs = ms; $("in-clock").value = ""; render();
+  };
+  $("in-clock").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-setclock").click(); });
+  $("btn-p40").onclick = () => playReset(40);
+  $("btn-p25").onclick = () => playReset(25);
+  $("btn-pstop").onclick = () => { playRunning = false; render(); };
+
+  document.querySelectorAll("[data-down]").forEach(b => b.onclick = () => { snapshot(); S.down = +b.dataset.down; render(); });
+  $("in-togo").addEventListener("change", e => {
+    snapshot();
+    const v = e.target.value.trim();
+    S.toGo = /^g/i.test(v) ? "Goal" : (/^in/i.test(v) ? "Inches" : String(Math.max(1, parseInt(v, 10) || 10)));
+    render();
+  });
+  $("btn-first").onclick = () => { snapshot(); S.down = 1; S.toGo = "10"; render(); };
+  $("btn-goal").onclick = () => { snapshot(); S.toGo = "Goal"; render(); };
+  $("in-side").onchange = e => { snapshot(); S.side = e.target.value; render(); };
+  $("in-yard").addEventListener("change", e => {
+    snapshot(); S.yard = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 25)); render();
+  });
+  const toggleFlag = () => {
+    snapshot(); S.flag = !S.flag;
+    if (S.flag) { stopClock(); banner("Flag on the play", "", "#ffd400", "#111"); }
+    render();
+  };
+  $("btn-flag").onclick = toggleFlag;
+  const turnover = () => {
+    snapshot();
+    S.possession = other(S.possession); S.down = 1; S.toGo = "10";
+    render();
+  };
+  $("btn-turnover").onclick = () => { turnover(); banner("Turnover", S[S.possession].name + " ball", S[S.possession].c1); };
+  const doUndo = () => {
+    if (!undo.length) return;
+    S = JSON.parse(undo.pop()); render(true);
+  };
+  $("btn-undo").onclick = doUndo;
+  $("btn-new").onclick = () => {
+    if (!confirm("Start a new game? Scores, clock and timeouts reset; teams are kept.")) return;
+    snapshot();
+    const keep = { away: S.away, home: S.home };
+    S = freshState();
+    SIDES.forEach(s => Object.assign(S[s], keep[s], { score: 0, timeouts: 3 }));
+    clockRunning = playRunning = false;
+    render(true);
+  };
+  const toggleHide = () => {
+    document.body.classList.toggle("hide-controls");
+    $("btn-hide").textContent = "Hide controls";
+  };
+  $("btn-hide").onclick = toggleHide;
+  $("btn-fs").onclick = () => {
+    const d = document.documentElement;
+    if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {});
+    else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  };
+  document.addEventListener("fullscreenchange", () => {
+    const fs = !!document.fullscreenElement;
+    document.body.classList.toggle("fs", fs);
+    document.body.classList.toggle("hide-controls", fs);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === " ") { e.preventDefault(); toggleClock(); }
+    else if (k === "p") playReset(40);
+    else if (k === "o") playReset(25);
+    else if (k === "f") toggleFlag();
+    else if (k === "t") $("btn-turnover").click();
+    else if (k === "z") doUndo();
+    else if (k === "h") toggleHide();
+  });
+
+  render(true);
+})();
+</script>
+</body>
+</html>
