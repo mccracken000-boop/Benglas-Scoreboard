@@ -59,12 +59,12 @@
     const done = all.filter(p => p.result && p.result.description), lp = done[done.length - 1];
     const pitches = ((cur && cur.playEvents) || []).filter(e => e.pitchData && e.pitchData.startSpeed);
     const hr = lp && lp.result.eventType === 'home_run';
-    const w = gd.weather || {};
+    const w = gd.weather || {}, on = status === 'live';
     return {
       status, detail: gd.status.detailedState, start: gd.datetime && gd.datetime.dateTime, venue: gd.venue && gd.venue.name,
       inn: ls.currentInning || 1, half, sides, line: lines(ls, status),
-      b: ls.balls || 0, s: ls.strikes || 0, o: ls.outs || 0,
-      bases: ['first', 'second', 'third'].map(k => (off[k] ? last(off[k]) : null)),
+      b: (on && ls.balls) || 0, s: (on && ls.strikes) || 0, o: (on && ls.outs) || 0, // MLB keeps the last count after the final out
+      bases: ['first', 'second', 'third'].map(k => (on && off[k] ? last(off[k]) : null)),
       last: lp ? lp.result.description : gd.status.detailedState,
       event: hr ? { type: 'hr', id: 'p' + (lp.about ? lp.about.atBatIndex : done.length), half: lp.about && lp.about.isTopInning === false ? 1 : 0, name: last(lp.matchup && lp.matchup.batter), runs: lp.result.rbi || 1 } : null,
       speed: pitches.length ? Math.round(pitches[pitches.length - 1].pitchData.startSpeed) : null,

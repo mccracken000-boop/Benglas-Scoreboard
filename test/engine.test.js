@@ -66,3 +66,10 @@ test('live feed maps to a board state', () => {
   assert.equal(g.sides[1].pitcher.pitches, 61); assert.deepEqual(g.line, [[1, 0], [0, null]]);
   assert.deepEqual(g.bases, [null, 'Runner', null]); assert.equal(g.event.id, 'p4');
 });
+test('a finished live game shows an empty count and bases', () => {
+  const g = L.fromFeed({
+    gameData: { status: { abstractGameState: 'Final', detailedState: 'Final' }, teams: { away: { id: 158 }, home: { id: 139 } } },
+    liveData: { linescore: { currentInning: 9, isTopInning: false, balls: 2, strikes: 1, outs: 3, innings: [], offense: { first: { fullName: 'A Runner' } } } }
+  });
+  assert.deepEqual([g.b, g.s, g.o, ...g.bases], [0, 0, 0, null, null, null]);
+});
