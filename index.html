@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ballpark scoreboard</title>
+<meta name="claude:search" content="A baseball scoreboard that redraws itself for each of the 30 major league ballparks, from the hand-turned green board at Wrigley Field to modern video boards. Run it as a self-playing exhibition, score your own game pitch by pitch with buttons or keys, or follow live MLB games. Illustrated stadium scene with skyline, clock, line score, lineups and home run show.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Doto:wght@900&family=Graduate&family=Oswald:wght@500;700&family=Zilla+Slab:wght@600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1><span id="parkname">Wrigley Field</span> <small id="parkcity">Chicago</small></h1>
+  <div class="pick"><button id="prev" type="button" aria-label="Previous ballpark">‹</button><label for="park" class="vh">Ballpark</label><select id="park"></select><button id="next" type="button" aria-label="Next ballpark">›</button></div>
+</header>
+<main id="stage">
+  <div id="back"></div>
+  <div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="rig"><div id="top"></div><div id="frame"><div id="board"></div><div id="banner" role="status"></div></div><div id="wall"><div id="strip"></div><div id="oot"></div></div></div>
+  <div class="grass"></div>
+</main>
+<div id="console">
+  <p id="note"></p>
+  <nav aria-label="Game source"><button type="button" data-mode="demo">Exhibition</button><button type="button" data-mode="op">Score a game</button><button type="button" data-mode="live">Live MLB</button><span class="gap"></span><button type="button" id="show" class="alt">Home run show</button><button type="button" id="full" class="alt">Full screen</button><a id="second" class="alt" href="?display=1" target="_blank" rel="opener">Open display window</a></nav>
+
+  <section data-panel="demo" hidden><div class="row"><button type="button" id="play">Pause</button><button type="button" id="one">Next pitch</button><button type="button" id="again">New game</button><label for="speed">Pace</label><select id="speed"><option value="3500">Relaxed</option><option value="1500">Normal</option><option value="450">Fast</option></select></div><p class="fine">Simulated game. Players, scores and standings are made up.</p></section>
+
+  <section data-panel="op" hidden>
+    <p id="opnow" aria-live="polite"></p>
+    <div id="ops">
+      <fieldset><legend>Pitch</legend><button type="button" data-a="ball">Ball <kbd>B</kbd></button><button type="button" data-a="strike">Strike <kbd>S</kbd></button><button type="button" data-a="foul">Foul <kbd>F</kbd></button><button type="button" data-a="hbp">Hit by pitch <kbd>H</kbd></button></fieldset>
+      <fieldset><legend>In play</legend><button type="button" data-a="1b">Single <kbd>1</kbd></button><button type="button" data-a="2b">Double <kbd>2</kbd></button><button type="button" data-a="3b">Triple <kbd>3</kbd></button><button type="button" data-a="hr" class="hot">Home run <kbd>4</kbd></button><button type="button" data-a="out">Out <kbd>O</kbd></button><button type="button" data-a="dp">Double play <kbd>D</kbd></button><button type="button" data-a="sf">Sac fly <kbd>Y</kbd></button><button type="button" data-a="error">Error <kbd>E</kbd></button></fieldset>
+      <fieldset><legend>Runners</legend><button type="button" id="b0" data-a="base 0">1st <span>Empty</span></button><button type="button" id="b1" data-a="base 1">2nd <span>Empty</span></button><button type="button" id="b2" data-a="base 2">3rd <span>Empty</span></button><button type="button" data-a="runnerOut">Lead runner out</button></fieldset>
+      <fieldset class="fix"><legend>Corrections</legend>
+        <div><b id="la">AWAY</b><button type="button" data-a="runs 0 -1" aria-label="Away minus one run">−</button><span>Runs</span><button type="button" data-a="runs 0 1" aria-label="Away plus one run">+</button><button type="button" data-a="H 0 -1" aria-label="Away minus one hit">−</button><span>Hits</span><button type="button" data-a="H 0 1" aria-label="Away plus one hit">+</button><button type="button" data-a="E 0 -1" aria-label="Away minus one error">−</button><span>Errors</span><button type="button" data-a="E 0 1" aria-label="Away plus one error">+</button></div>
+        <div><b id="lh">HOME</b><button type="button" data-a="runs 1 -1" aria-label="Home minus one run">−</button><span>Runs</span><button type="button" data-a="runs 1 1" aria-label="Home plus one run">+</button><button type="button" data-a="H 1 -1" aria-label="Home minus one hit">−</button><span>Hits</span><button type="button" data-a="H 1 1" aria-label="Home plus one hit">+</button><button type="button" data-a="E 1 -1" aria-label="Home minus one error">−</button><span>Errors</span><button type="button" data-a="E 1 1" aria-label="Home plus one error">+</button></div>
+        <button type="button" id="undo">Undo <kbd>U</kbd></button><button type="button" data-a="nextHalf">End half inning</button><button type="button" data-a="final">End game</button></fieldset>
+    </div>
+    <p id="opmsg" class="fine" role="status"></p>
+    <details id="setupbox"><summary>Teams and lineups</summary>
+      <form id="setup"><datalist id="teams"></datalist>
+        <div><label for="awayTeam">Visiting team</label><input id="awayTeam" list="teams" maxlength="14" autocomplete="off"><label for="awayPit">Pitcher</label><input id="awayPit" autocomplete="off"><label for="awayLineup">Batting order, one per line</label><textarea id="awayLineup" rows="9" spellcheck="false"></textarea></div>
+        <div><label for="homeTeam">Home team</label><input id="homeTeam" list="teams" maxlength="14" autocomplete="off"><label for="homePit">Pitcher</label><input id="homePit" autocomplete="off"><label for="homeLineup">Batting order, one per line</label><textarea id="homeLineup" rows="9" spellcheck="false"></textarea></div>
+        <div class="row"><label for="innings">Innings</label><select id="innings"><option>3</option><option>5</option><option>6</option><option>7</option><option selected>9</option></select><label class="chk"><input type="checkbox" id="ghost" checked> Runner on second in extras</label><button type="button" id="names">Update names, keep score</button><button class="hot">Start new game</button></div>
+        <p class="fine">Write each player as number, name, position, for example 23 Hollis RF. Any team name works, not only MLB clubs.</p>
+      </form></details>
+  </section>
+
+  <section data-panel="live" hidden><div class="row"><label for="date">Date</label><input type="date" id="date"><button type="button" id="recent">Last game day</button></div><p id="livemsg" role="status"></p><div id="games"></div><p class="fine">Picking a game moves the board to the home team’s ballpark. Until a game loads, the exhibition stays up.</p></section>
+
+  <h2>Choose a ballpark</h2>
+  <div id="parks"></div>
+  <p class="fine">Unofficial fan project, not affiliated with Major League Baseball or its clubs. Boards are illustrations inspired by each park, not exact replicas.</p>
+</div>
+<script src="js/engine.js"></script>
+<script src="js/parks.js"></script>
+<script src="js/live.js"></script>
+<script src="js/boards.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

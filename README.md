@@ -1,0 +1,27 @@
+# Ballpark scoreboard
+
+A baseball scoreboard that redraws itself for each of the 30 MLB ballparks. Plain HTML, CSS and JavaScript: no build step, no dependencies.
+
+Open `index.html`, or run `npm start` and visit <http://localhost:8000>.
+
+## Modes
+
+- **Exhibition**: a simulated game with fictional players.
+- **Score a game**: run the board pitch by pitch. Keys: `B` ball, `S` strike, `F` foul, `H` hit by pitch, `1`-`4` single to home run, `O` out, `D` double play, `Y` sac fly, `E` error, `U` undo. Any team name and lineup works.
+- **Live MLB**: follows a real game through MLB's public Stats API (`statsapi.mlb.com`). It is unofficial; check MLB's terms before any commercial use.
+
+**Open display window** gives a clean board for a second screen or projector, in sync with the control window in the same browser. Link to a park with its hash, for example `index.html#fenway`.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `js/engine.js` | Scoring rules and simulator, as pure functions |
+| `js/live.js` | Converts MLB's data to the engine's game state |
+| `js/parks.js` | Teams, and each park's colours, layout and drawings |
+| `js/boards.js` | Board renderers: `wrigley`, `monster`, and the video board family |
+| `js/app.js` | Modes, controls, storage, home run show |
+
+To restyle a park, edit its entry in `PARKS`. Run tests with `npm test`.
+
+Unofficial fan project, not affiliated with Major League Baseball or its clubs.
