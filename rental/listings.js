@@ -1,4 +1,4 @@
-// Written by rental/fetch.js, with notes added by hand
+// Written by rental/fetch.js, with listing facts from web search added by hand on 2027-01-01
 const LISTINGS = {
  "feeds": {
   "nky": {
@@ -26,8 +26,18 @@ const LISTINGS = {
    "days": 507,
    "value": 270000,
    "rent": 2400,
-   "url": "",
-   "note": "Value range $210,000 to $330,000. Rent range $2,020 to $2,780."
+   "url": "https://www.stessa.com/investment-properties/2120-pogue-ave-cincinnati-oh-45208/details/2zCttUM2gyvD",
+   "note": "Value range $210,000 to $330,000. Rent range $2,020 to $2,780.",
+   "listed": "2025-08-12",
+   "firstPrice": 275000,
+   "priceStory": "$275,000, then $225,000.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": "Sold as-is as a rehab project."
   },
   {
    "id": "2717-W-North-Bend-Rd,-Cincinnati,-OH-45239",
@@ -44,8 +54,18 @@ const LISTINGS = {
    "days": 158,
    "value": 212000,
    "rent": 1780,
-   "url": "",
-   "note": "Value range $186,000 to $238,000. Rent range $1,640 to $1,920."
+   "url": "https://www.zillow.com/homedetails/2717-W-North-Bend-Rd-Cincinnati-OH-45239/464191664_zpid/",
+   "note": "Value range $186,000 to $238,000. Rent range $1,640 to $1,920.",
+   "listed": "2026-07-27",
+   "firstPrice": 124900,
+   "priceStory": "$124,900, then $89,900. Last cut was $5,000 on Dec 10.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "1898-Lotushill-Dr,-Springfield-Township,-OH-45240",
@@ -63,7 +83,17 @@ const LISTINGS = {
    "value": 177000,
    "rent": 1620,
    "url": "",
-   "note": "Value range $160,000 to $194,000. Rent range $1,520 to $1,720."
+   "note": "Value range $160,000 to $194,000. Rent range $1,520 to $1,720.",
+   "listed": "2026-12-17",
+   "firstPrice": null,
+   "priceStory": "",
+   "distress": {
+    "level": "unclear",
+    "label": "Possible auction",
+    "text": "One site tags this home as an auction and another lists it on a foreclosure auction page. Neither gives terms. Ask the agent."
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "2484-Montana-Ave,-Cincinnati,-OH-45211",
@@ -81,7 +111,17 @@ const LISTINGS = {
    "value": 173000,
    "rent": 1830,
    "url": "https://www.cincinnatirealestatesearch.com/property-search/detail/132/1879424/2484-montana-avenue-cincinnati-oh-45211/",
-   "note": "Listing calls it well kept, with hardwood floors and a partly finished basement. Price has fallen from $129,900. Ask why it has not sold. Value range $145,000 to $201,000. Rent range $1,690 to $1,970."
+   "note": "Listing calls it well kept, with hardwood floors and a partly finished basement. Price has fallen from $129,900. Ask why it has not sold. Value range $145,000 to $201,000. Rent range $1,690 to $1,970.",
+   "listed": "2026-06-03",
+   "firstPrice": null,
+   "priceStory": "About $205,000 at first, $129,900 by September, then $94,900.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "1096-Birney-Ln,-Anderson-Township,-OH-45230",
@@ -99,7 +139,17 @@ const LISTINGS = {
    "value": 325000,
    "rent": 2180,
    "url": "",
-   "note": "Value range $300,000 to $350,000. Rent range $2,040 to $2,320."
+   "note": "Value range $300,000 to $350,000. Rent range $2,040 to $2,320.",
+   "listed": "2026-12-08",
+   "firstPrice": null,
+   "priceStory": "",
+   "distress": {
+    "level": "yes",
+    "label": "Foreclosure auction canceled",
+    "text": "A county sheriff sale set for July 1, 2026 was canceled. Ask whether the foreclosure case is still open and what liens remain."
+   },
+   "status": "",
+   "condition": "Listed as a handyman special, sold as-is."
   },
   {
    "id": "3300-Dickinson-Rd,-Green-Township,-OH-45211",
@@ -118,7 +168,17 @@ const LISTINGS = {
    "rent": 1740,
    "url": "https://www.redfin.com/OH/Cincinnati/3300-Dickinson-Ave-45211/home/101012661",
    "note": "Another listing describes the house as \"currently a shell\" for a rehabber. Repairs are set to $80,000, a rough guess at $60 a sq ft. Sold for $65,000 in April 2024. Value range $171,000 to $221,000. Rent range $1,630 to $1,850.",
-   "repairs": 80000
+   "repairs": 80000,
+   "listed": "2026-12-03",
+   "firstPrice": null,
+   "priceStory": "Sold for $65,000 in April 2024. Sites disagree on the price now: $98,900 or $119,900.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "Zillow shows it as not for sale.",
+   "condition": "Described as a shell."
   },
   {
    "id": "6520-Betts-Ave,-North-College-Hill,-OH-45239",
@@ -136,7 +196,17 @@ const LISTINGS = {
    "value": 155000,
    "rent": 1600,
    "url": "",
-   "note": "Value range $132,000 to $178,000. Rent range $1,510 to $1,690."
+   "note": "Value range $132,000 to $178,000. Rent range $1,510 to $1,690.",
+   "listed": "2026-05-08",
+   "firstPrice": 129000,
+   "priceStory": "$129,000, then $104,900. Bought for $92,400 in 2021.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "One site shows it as pending.",
+   "condition": ""
   },
   {
    "id": "1827-Cleveland-Ave,-Norwood,-OH-45212",
@@ -154,7 +224,17 @@ const LISTINGS = {
    "value": 201000,
    "rent": 1730,
    "url": "",
-   "note": "Value range $159,000 to $243,000. Rent range $1,600 to $1,860."
+   "note": "Value range $159,000 to $243,000. Rent range $1,600 to $1,860.",
+   "listed": "2026-11-27",
+   "firstPrice": null,
+   "priceStory": "",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": "Currently rented, so read the lease."
   },
   {
    "id": "1251-Eight-Mile-Rd,-Anderson-Township,-OH-45255",
@@ -171,8 +251,18 @@ const LISTINGS = {
    "days": 19,
    "value": 273000,
    "rent": 1870,
-   "url": "",
-   "note": "Value range $249,000 to $297,000. Rent range $1,690 to $2,050."
+   "url": "https://www.zillow.com/homedetails/1251-Eight-Mile-Rd-Cincinnati-OH-45255/34271430_zpid/",
+   "note": "Value range $249,000 to $297,000. Rent range $1,690 to $2,050.",
+   "listed": "2026-12-13",
+   "firstPrice": 240000,
+   "priceStory": "$240,000, $200,000, $180,000, then $160,000.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": "Needs ceiling, floor, kitchen and plumbing work. Sold as-is, cash or conventional loan only."
   },
   {
    "id": "10859-Penarth-Dr,-Colerain-Township,-OH-45251",
@@ -189,8 +279,18 @@ const LISTINGS = {
    "days": 46,
    "value": 177000,
    "rent": 1670,
-   "url": "https://www.century21.com/homes/list/zip/oh/45251",
-   "note": "Ranch with a full basement. Some sites still show $124,900. Value range $166,000 to $188,000. Rent range $1,580 to $1,760."
+   "url": "",
+   "note": "Ranch with a full basement. Some sites still show $124,900. Value range $166,000 to $188,000. Rent range $1,580 to $1,760.",
+   "listed": "2026-11-16",
+   "firstPrice": 124900,
+   "priceStory": "$124,900, then $114,900 on some sites. A $5,000 cut is dated Dec 10.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "4347-Huntington-Ave,-Covington,-KY-41015",
@@ -207,7 +307,17 @@ const LISTINGS = {
    "value": 220000,
    "rent": 1730,
    "url": "https://www.mynkyhome.com/homes/covington-ky/4347-huntington-avenue-covington-ky-41015/mls-642877",
-   "note": "Listing says kitchen, bath and mechanicals are updated. Some sites show a higher price. Likely Covington Independent schools, rated mostly orange and yellow: under 3 stars turns this red. Value range $204,000 to $236,000. Rent range $1,610 to $1,850."
+   "note": "Listing says kitchen, bath and mechanicals are updated. Some sites show a higher price. Likely Covington Independent schools, rated mostly orange and yellow: under 3 stars turns this red. Value range $204,000 to $236,000. Rent range $1,610 to $1,850.",
+   "listed": "2026-05-21",
+   "firstPrice": 169900,
+   "priceStory": "$169,900 in May, $134,900 on Sept 4, then $117,400.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "1103-Edwards-Rd,-Elsmere,-KY-41018",
@@ -223,8 +333,18 @@ const LISTINGS = {
    "days": 67,
    "value": 217000,
    "rent": 1800,
-   "url": "https://www.redfin.com/city/7150/KY/Florence/fixer-upper",
-   "note": "Listed as an investor special, so expect repairs. Furnace recently updated. Likely Erlanger-Elsmere schools, rated orange to yellow: under 3 stars turns this red. Value range $200,000 to $234,000. Rent range $1,620 to $1,980."
+   "url": "",
+   "note": "Listed as an investor special, so expect repairs. Furnace recently updated. Likely Erlanger-Elsmere schools, rated orange to yellow: under 3 stars turns this red. Value range $200,000 to $234,000. Rent range $1,620 to $1,980.",
+   "listed": "2026-10-26",
+   "firstPrice": null,
+   "priceStory": "",
+   "distress": {
+    "level": "unclear",
+    "label": "Possible bankruptcy",
+    "text": "Foreclosure sites list a bankruptcy on Edwards Rd without a house number, so it may be another home."
+   },
+   "status": "",
+   "condition": "Listed as an investor special."
   },
   {
    "id": "4301-Michigan-Ave,-Covington,-KY-41015",
@@ -240,8 +360,18 @@ const LISTINGS = {
    "days": 106,
    "value": 202000,
    "rent": 1570,
-   "url": "",
-   "note": "Value range $173,000 to $231,000. Rent range $1,490 to $1,650."
+   "url": "https://www.mynkyhome.com/homes/covington-ky/4301-michigan-avenue-covington-ky-41015/mls-646801",
+   "note": "Value range $173,000 to $231,000. Rent range $1,490 to $1,650.",
+   "listed": "2026-09-17",
+   "firstPrice": 179900,
+   "priceStory": "$179,900, $174,900 on Oct 9, then $134,900.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "3912-Huntington-Ave,-Covington,-KY-41015",
@@ -257,8 +387,18 @@ const LISTINGS = {
    "days": 124,
    "value": 212000,
    "rent": 1680,
-   "url": "",
-   "note": "Likely Covington Independent schools, rated mostly orange and yellow: under 3 stars turns this red. Value range $184,000 to $240,000. Rent range $1,590 to $1,770."
+   "url": "https://www.mynkyhome.com/homes/covington-ky/3912-huntington-avenue-covington-ky-41015/mls-646197",
+   "note": "Likely Covington Independent schools, rated mostly orange and yellow: under 3 stars turns this red. Value range $184,000 to $240,000. Rent range $1,590 to $1,770.",
+   "listed": "2026-08-30",
+   "firstPrice": 189900,
+   "priceStory": "$189,900 in late August, then $139,900.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "Zillow shows it as not for sale.",
+   "condition": ""
   },
   {
    "id": "121-E-32nd-St,-Latonia,-KY-41015",
@@ -274,8 +414,18 @@ const LISTINGS = {
    "days": 191,
    "value": 188000,
    "rent": 1510,
-   "url": "",
-   "note": "Value range $167,000 to $209,000. Rent range $1,430 to $1,590."
+   "url": "https://www.mynkyhome.com/homes/latonia-ky/121-e-32nd-street-latonia-ky-41015/mls-644013",
+   "note": "Value range $167,000 to $209,000. Rent range $1,430 to $1,590.",
+   "listed": "2026-06-24",
+   "firstPrice": 185000,
+   "priceStory": "$185,000, $145,000, then $140,700.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "2792-Madison-Ave,-Latonia,-KY-41015",
@@ -292,7 +442,17 @@ const LISTINGS = {
    "value": 181000,
    "rent": 1530,
    "url": "",
-   "note": "Value range $160,000 to $202,000. Rent range $1,450 to $1,610."
+   "note": "Value range $160,000 to $202,000. Rent range $1,450 to $1,610.",
+   "listed": "2026-06-24",
+   "firstPrice": null,
+   "priceStory": "",
+   "distress": {
+    "level": "unclear",
+    "label": "Possible sheriff sale",
+    "text": "A foreclosure site shows a sheriff sale on Madison Ave for Sept 22, 2026 without a house number, so it may be another home."
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "126-Idlewood-Dr,-Covington,-KY-41017",
@@ -308,8 +468,18 @@ const LISTINGS = {
    "days": 61,
    "value": 243000,
    "rent": 1800,
-   "url": "",
-   "note": "Value range $225,000 to $261,000. Rent range $1,610 to $1,990."
+   "url": "https://www.mynkyhome.com/homes/covington-ky/126-idlewood-drive-covington-ky-41017/mls-648052",
+   "note": "Value range $225,000 to $261,000. Rent range $1,610 to $1,990.",
+   "listed": "2026-11-01",
+   "firstPrice": 250000,
+   "priceStory": "$250,000, $229,900, then $225,000. Last sold for $220,000 in March 2024.",
+   "distress": {
+    "level": "yes",
+    "label": "Short sale",
+    "text": "The owner owes more than the sale would bring, so the lender has to approve your offer. That can take months."
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "9163-Blue-Ridge-Dr,-Covington,-KY-41017",
@@ -325,8 +495,18 @@ const LISTINGS = {
    "days": 281,
    "value": 339000,
    "rent": 1960,
-   "url": "",
-   "note": "Value range $303,000 to $375,000. Rent range $1,770 to $2,150."
+   "url": "https://kristenwhitaker.cbmcmahan.com/for-sale/9163-blueridge-drive-covington-ky-41017/id_1748999",
+   "note": "Value range $303,000 to $375,000. Rent range $1,770 to $2,150.",
+   "listed": "2026-03-26",
+   "firstPrice": 289000,
+   "priceStory": "$289,000, $259,900, then $250,000.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "9913-Cobblestone-Blvd,-Independence,-KY-41051",
@@ -342,8 +522,18 @@ const LISTINGS = {
    "days": 166,
    "value": 259000,
    "rent": 1790,
-   "url": "",
-   "note": "Value range $242,000 to $276,000. Rent range $1,630 to $1,950."
+   "url": "https://www.mynkyhome.com/homes/independence-ky/9913-cobblestone-boulevard-independence-ky-41051/mls-644864",
+   "note": "Value range $242,000 to $276,000. Rent range $1,630 to $1,950.",
+   "listed": "2026-07-19",
+   "firstPrice": 260000,
+   "priceStory": "$260,000, then $250,000.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "One site shows it as under contract.",
+   "condition": ""
   },
   {
    "id": "100-Sanders-Dr,-Florence,-KY-41042",
@@ -359,8 +549,18 @@ const LISTINGS = {
    "days": 148,
    "value": 217000,
    "rent": 1990,
-   "url": "",
-   "note": "Value range $192,000 to $242,000. Rent range $1,850 to $2,130."
+   "url": "https://www.mynkyhome.com/homes/florence-ky/100-sanders-drive-florence-ky-41042/mls-645467",
+   "note": "Value range $192,000 to $242,000. Rent range $1,850 to $2,130.",
+   "listed": "2026-08-06",
+   "firstPrice": null,
+   "priceStory": "Was listed in early 2025 from $245,000 down to $229,900, then relisted.",
+   "distress": {
+    "level": "unclear",
+    "label": "Possible pre-foreclosure",
+    "text": "A foreclosure site lists a home on Sanders Dr with a Dec 17, 2026 auction date but no house number, so it may be another home."
+   },
+   "status": "",
+   "condition": ""
   },
   {
    "id": "6206-Ridewood-Ct,-Burlington,-KY-41005",
@@ -378,7 +578,17 @@ const LISTINGS = {
    "value": 260000,
    "rent": 1740,
    "url": "",
-   "note": "Value range $245,000 to $275,000. Rent range $1,520 to $1,960."
+   "note": "Value range $245,000 to $275,000. Rent range $1,520 to $1,960.",
+   "listed": "2026-11-10",
+   "firstPrice": 185000,
+   "priceStory": "$185,000, $175,000, then $165,000. One site shows $155,000.",
+   "distress": {
+    "level": "yes",
+    "label": "Pre-foreclosure",
+    "text": "Homes.com labels it pre-foreclosure: the owner is behind, but the bank has not taken it. Ask about the auction date and liens."
+   },
+   "status": "",
+   "condition": "Sold as-is."
   },
   {
    "id": "776-E-10th-St,-Newport,-KY-41071",
@@ -396,7 +606,17 @@ const LISTINGS = {
    "value": 253000,
    "rent": 2260,
    "url": "https://www.mynkyhome.com/homes/newport-ky/776-e-10th-street-newport-ky-41071/mls-644059",
-   "note": "Tenant in place, so read the lease and the real rent. Price has dropped about $30,000. Likely Newport Independent schools, the lowest rated in the region: entering 2 stars turns this red. Value range $223,000 to $283,000. Rent range $1,880 to $2,640."
+   "note": "Tenant in place, so read the lease and the real rent. Price has dropped about $30,000. Likely Newport Independent schools, the lowest rated in the region: entering 2 stars turns this red. Value range $223,000 to $283,000. Rent range $1,880 to $2,640.",
+   "listed": "2026-06-25",
+   "firstPrice": 175000,
+   "priceStory": "$175,000, $145,000 on Sept 1, then $141,700.",
+   "distress": {
+    "level": "none",
+    "label": "",
+    "text": ""
+   },
+   "status": "",
+   "condition": "Tenant in place."
   }
  ]
 };

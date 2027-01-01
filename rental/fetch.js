@@ -10,12 +10,22 @@ const USAGE = path.join(__dirname, 'usage.json');
 
 const query = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
+// What the listing itself says. Costs nothing extra, so homes already priced get these refreshed too.
+function listingFacts(l) {
+  const past = Object.entries(l.history || {}).filter(([, e]) => e?.price).sort(([a], [b]) => a.localeCompare(b));
+  const kind = ['Foreclosure', 'Short Sale'].includes(l.listingType) ? l.listingType : '';
+  return { price: l.price, days: l.daysOnMarket ?? null, listed: l.listedDate?.slice(0, 10) ?? null, seen: l.lastSeenDate?.slice(0, 10) ?? null,
+    ...(past.length && { firstPrice: past[0][1].price, priceStory: past.map(([d, e]) => `$${e.price.toLocaleString('en-US')} on ${d}`).join(', ') + '.' }),
+    ...(kind && { distress: { level: 'yes', label: kind, text: 'Labeled this way in the RentCast listing.' } }),
+    mls: l.mlsNumber ?? null, agent: [l.listingAgent?.name, l.listingOffice?.name, l.listingAgent?.phone].filter(Boolean).join(', ') };
+}
+
 function toHome(l, value, rent, areaId) {
   const range = (lo, hi) => `$${Math.round(lo).toLocaleString('en-US')} to $${Math.round(hi).toLocaleString('en-US')}`;
   return {
     id: String(l.id || l.formattedAddress), areaId, address: [l.addressLine1, l.city].filter(Boolean).join(', ') || l.formattedAddress,
-    zip: l.zipCode ?? null, price: l.price, beds: l.bedrooms ?? null, baths: l.bathrooms ?? null,
-    sqft: l.squareFootage ?? null, year: l.yearBuilt ?? null, seen: l.lastSeenDate?.slice(0, 10) ?? null, hoa: l.hoa?.fee ?? null, days: l.daysOnMarket ?? null,
+    zip: l.zipCode ?? null, beds: l.bedrooms ?? null, baths: l.bathrooms ?? null,
+    sqft: l.squareFootage ?? null, year: l.yearBuilt ?? null, hoa: l.hoa?.fee ?? null, ...listingFacts(l),
     value: value?.price ?? null, rent: rent?.rent ?? null, url: '',
     note: [value?.priceRangeLow && `Value range ${range(value.priceRangeLow, value.priceRangeHigh)}.`,
       rent?.rentRangeLow && `Rent range ${range(rent.rentRangeLow, rent.rentRangeHigh)}.`].filter(Boolean).join(' '),
@@ -53,7 +63,7 @@ async function run(area, opts, key, get = fetch, known = []) {
     propertyType: 'Single Family', status: 'Active', price: `*:${opts.max}`, bedrooms: `${opts.beds}:*`, limit: 500 });
   const live = new Map(found.map((l) => [String(l.id || l.formattedAddress), l]));
   const kept = known.filter((h) => h.value && h.rent && live.has(h.id))
-    .map((h) => ({ ...h, price: live.get(h.id).price, days: live.get(h.id).daysOnMarket ?? null }));
+    .map((h) => ({ ...h, ...listingFacts(live.get(h.id)) }));
   const have = new Set(kept.map((h) => h.id)), homes = [...kept];
   for (const l of pick(found.filter((x) => !have.has(String(x.id || x.formattedAddress))), area, opts)) {
     if (left < 2) break; // not enough left for both estimates
@@ -83,5 +93,5 @@ async function main() {
   fs.writeFileSync(path.join(__dirname, 'listings.js'), `// Written by rental/fetch.js\nconst LISTINGS = ${JSON.stringify(out, null, 1)};\nif (typeof module !== "undefined") module.exports = LISTINGS;\n`);
 }
 
-module.exports = { run, toHome, pick, merge, metered };
+module.exports = { run, toHome, listingFacts, pick, merge, metered };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });

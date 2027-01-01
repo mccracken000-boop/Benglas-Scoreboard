@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Rental deal check</title>
-<meta name="claude:search" content="A rental property evaluator. Switch search area, pick a home or add your own, and a traffic signal shows green, yellow or red with the full monthly cost, nine deal checks and the price at which it would work. Deep navy page with large signal lamps. Also known as a rental calculator, buy-and-hold deal analyzer or landlord cash flow tool.">
+<meta name="claude:search" content="A rental property evaluator. Switch search area, pick a home or add your own, and a traffic signal shows green, yellow or red with the asking price, time on market, foreclosure signs, full monthly cost, nine deal checks and the price at which it would work. Deep navy page with large signal lamps. Also known as a rental calculator, buy-and-hold deal analyzer or landlord cash flow tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <style>
@@ -32,6 +32,9 @@ button,.btn{font:inherit;color:var(--ink);background:none;border:1px solid var(-
 .row.sum{font-weight:600}.bar{grid-column:1/-1;height:6px;background:var(--sky);border-radius:3px;min-width:2px}
 .check{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
 .check small{grid-column:2/-1;color:var(--soft)}
+.fact{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:4px 16px;padding:8px 0;border-top:1px solid var(--line)}.fact>span:first-child{color:var(--soft)}
+.btn{text-decoration:none;display:inline-flex;align-items:center}.views{margin-top:12px}
+.tag{color:var(--yellow)}.verdict{margin-bottom:28px}
 .num{font-variant-numeric:tabular-nums;text-align:right}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin:14px 0}
 label{display:flex;flex-direction:column;justify-content:flex-end;font-size:14px;color:var(--soft);gap:4px}
@@ -51,6 +54,7 @@ input::placeholder{color:#9db8cf;opacity:1}
 <nav aria-label="Homes"><ul id="list"></ul><div class="acts"><button id="add">Add a home</button><button id="undo" hidden>Undo remove</button></div></nav>
 <section>
 <div class="verdict" id="verdict" aria-live="polite"></div>
+<h3>The listing</h3><div id="listing"></div>
 <dl class="keys" id="keys"></dl>
 <div class="two"><div><h3>Where the rent goes each month</h3><div id="costs"></div></div><div><h3>The nine checks</h3><div id="checks"></div></div></div>
 </section></main>
@@ -85,6 +89,22 @@ const settings=()=>({...Deal.DEFAULTS,...S.set});
 const show=(c)=>c.value===null?'Unknown':c.unit==='$'?usd(c.value):c.unit==='%'?c.value.toFixed(c.key==='rentRatio'?2:1)+'%':c.unit==='x'?(c.value>=99?'No loan':c.value.toFixed(2)+'x'):c.unit==='mo'?c.value.toFixed(1):String(c.value);
 const aim=(c)=>{const f=(n)=>c.unit==='$'?usd(n):c.unit==='%'?n+'%':c.unit==='x'?n+'x':n,w=c.low?'or less':'or more';return `Green at ${f(c.good)} ${w}, yellow at ${f(c.ok)} ${w}`};
 
+const flag=(h)=>[h.distress?.label,/pending|contract/.test(h.status||'')?'May be pending':''].filter(Boolean).join('. ');
+const date=(d)=>{const[y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const views=(h)=>{
+  if(!h.address)return [];
+  const full=[h.address,[h.state,h.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '),q=encodeURIComponent(full);
+  return [/^https:\/\//.test(h.url||'')&&['Listing page',h.url],['Zillow','https://www.zillow.com/homes/'+encodeURIComponent(full.replace(/[^a-z0-9]+/gi,'-'))+'_rb/'],['All sites','https://www.google.com/search?q='+q+'%20for%20sale'],['Map and street view','https://www.google.com/maps/search/?api=1&query='+q]].filter(Boolean);
+};
+function listing(h){
+  const o=LISTINGS.homes.find((x)=>x.id===h.id);if(!o)return [['Source','You added this home. Check its listing for price cuts, days listed and foreclosure status.']];
+  const cut=o.firstPrice>o.price?` Down ${usd(o.firstPrice-o.price)} (${Math.round((1-o.price/o.firstPrice)*100)}%) since first listed.`:'',d=o.distress;
+  return [['Asking price',usd(o.price)+' on RentCast, '+date(LISTINGS.feeds[o.areaId].asOf)+'.'+cut],['Price history',o.priceStory||'No earlier price found.'],
+    ['Time on market',o.days!=null?`${o.days} days${o.listed?', listed '+date(o.listed):''}.`:'Unknown.'],
+    ['Foreclosure',!d?'Not checked.':d.level==='none'?'None found in a web search. County court records not checked.':`${d.label}. ${d.text}`],
+    ['Status',(h.status?'Active on RentCast, but conflicting. '+h.status:'Active on RentCast.')+' Confirm with the agent.'],
+    ['Condition',o.condition||'Nothing found. Ask for the seller disclosure.'],['Listing agent',[o.agent,o.mls&&'MLS '+o.mls].filter(Boolean).join(', ')]].filter(([,v])=>v);
+}
 function results(){
   const set=settings(),all=homes(),scored=all.map((h)=>({h,e:Deal.evaluate(h,set)})),rank={green:0,yellow:1,red:2};
   scored.sort((a,b)=>rank[a.e.light]-rank[b.e.light]||b.e.cashFlow-a.e.cashFlow);
@@ -93,13 +113,14 @@ function results(){
   $('finding').textContent=!all.length?'No homes match this search.':n.green?`${n.green} of ${all.length} homes ${n.green===1?'is a great deal':'are great deals'} with a loan at ${set.rate}%.`:n.yellow?`No great deals yet, but ${n.yellow} of ${all.length} ${n.yellow===1?'is':'are'} worth a closer look.`:all.length===1?'This home does not work at the asking price.':`None of these ${all.length} homes works at the asking price.`;
   const feeds=AREAS.filter((a)=>S.area==='all'||a.id===S.area).map((a)=>({a,f:LISTINGS.feeds[a.id]})).filter((x)=>x.f);
   $('basis').textContent=feeds.map(({a,f})=>`${a.name}: ${f.source}, ${f.asOf}.`).join(' ')+(feeds.some((x)=>x.f.source==='web search')?' Web search homes use estimated rents and may already be sold.':' Values and rents are model estimates.');
-  $('list').innerHTML=scored.map(({h,e})=>`<li><button data-id="${esc(h.id)}" aria-current="${h.id===current()?.id}"><span class="dot ${e.light}"></span><span>${esc(h.address||'New home')}<br><small class="soft">${WORDS[e.light]}, ${usd(e.price)}</small></span><span class="num">${usd(e.cashFlow)}<br><small class="soft">a month</small></span></button></li>`).join('');
+  $('list').innerHTML=scored.map(({h,e})=>`<li><button data-id="${esc(h.id)}" aria-current="${h.id===current()?.id}"><span class="dot ${e.light}"></span><span>${esc(h.address||'New home')}<br><small class="soft">${WORDS[e.light]}, ${usd(e.price)}${h.days!=null?`, ${h.days} days`:''}</small>${flag(h)?`<br><small class="tag">${esc(flag(h))}</small>`:''}</span><span class="num">${usd(e.cashFlow)}<br><small class="soft">a month</small></span></button></li>`).join('');
   const h=current();document.querySelector('main section').hidden=!h;if(!h)return;
   const e=Deal.evaluate(h,set),ready=e.price>0&&e.rent>0;
   const gap=h.value?(h.value-e.price)/h.value*100:0;
   const why=(e.reds.length?'Red on: '+e.reds.map((c)=>c.name.toLowerCase()).join(', ')+'. ':'')+(e.unknown.length?'Still unknown: '+e.unknown.map((c)=>c.name.toLowerCase()).join(', ')+'.':'');
   $('verdict').className='verdict '+(ready?e.light:'unknown');
-  $('verdict').innerHTML=`<div class="signal" aria-hidden="true">${['red','yellow','green'].map((c)=>`<i class="${c} ${ready&&c===e.light?'on':''}"></i>`).join('')}</div><div><h2>${esc(h.address||'New home')}</h2><div id="word">${ready?WORDS[e.light]:'Enter a price and rent'}</div><p>${esc(ready?why||'Every check passes.':'')}</p>${ready&&gap>=25?`<p><b>Priced ${Math.round(gap)}% below its estimated value.</b> That usually means heavy repairs or a stale listing. Get a repair quote and enter it below before trusting this light.</p>`:''}</div>`;
+  $('verdict').innerHTML=`<div class="signal" aria-hidden="true">${['red','yellow','green'].map((c)=>`<i class="${c} ${ready&&c===e.light?'on':''}"></i>`).join('')}</div><div><h2>${esc(h.address||'New home')}</h2><div id="word">${ready?WORDS[e.light]:'Enter a price and rent'}</div><p>${esc(ready?why||'Every check passes.':'')}</p>${ready&&gap>=25?`<p><b>Priced ${Math.round(gap)}% below its estimated value.</b> That usually means heavy repairs or a stale listing. Get a repair quote and enter it below before trusting this light.</p>`:''}<div class="acts views">${views(h).map(([k,u])=>`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${k}</a>`).join('')}</div></div>`;
+  $('listing').innerHTML=listing(h).map(([k,v])=>`<div class="fact"><span>${k}</span><span>${esc(v)}</span></div>`).join('');
   const ok=ready?Deal.maxOffer(h,set,'yellow'):null,top=ready?Deal.maxOffer(h,set,'green'):null,be=ready?Deal.breakEvenDown(h,set):null,t=ready?Deal.hold(h,set,10):null;
   const keys=[['Left over each month',usd(e.cashFlow)],['Cash needed up front',usd(e.cashIn)],['Most to pay, to break even',ok?usd(ok):'None found'],['Most to pay, for green numbers',top?usd(top):'None found'],['Down payment to break even',be===null?'None works':Math.ceil(be)+'%'],['Cap rate',e.capRate===null?'-':pct(e.capRate)],['Profit if sold after 10 years',t?usd(t.profit):'-'],['Yearly return over 10 years',t&&t.irr!==null?pct(t.irr):'-']];
   $('keys').innerHTML=keys.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -112,9 +133,8 @@ function fields(){
   const h=current(),s=settings();
   $('homeFields').parentElement.hidden=!h;
   if(h){$('homeFields').innerHTML=HOME.map((f)=>field('h-',f,f[0]==='schools'&&h.filled!=null?'':h[f[0]],f[0]==='schools'&&h.filled!=null?h.filled+' (from ZIP)':f[3]?s[f[3]]:f[0]==='tax'?Math.round((h.value||h.price||0)*(h.state==='KY'?s.taxPctKY:s.taxPct)/100):f[0]==='hoa'?0:f[2]?'':'Unknown')).join('');
-    const facts=[h.beds&&h.beds+' beds',h.baths&&h.baths+' baths',h.sqft&&h.sqft.toLocaleString('en-US')+' sq ft',h.year&&'built '+h.year,h.zip,h.district&&h.district+' schools',h.days!=null&&h.days+' days listed'].filter(Boolean).join(', ');
-    $('note').textContent=facts+(facts?'. ':'')+(h.note||'')+(h.zone?` Typical 3-bed home in ${h.zip}: ${usd(h.zone.typical)}, ${h.zone.growth<0?'down':'up'} ${Math.abs(h.zone.growth)}% in a year (Zillow, Nov 2026).`:'')+' ';
-    if(/^https:\/\//.test(h.url||'')){const a=document.createElement('a');a.href=h.url;a.textContent='Page where it was found';$('note').append(a)}}
+    const facts=[h.beds&&h.beds+' beds',h.baths&&h.baths+' baths',h.sqft&&h.sqft.toLocaleString('en-US')+' sq ft',h.year&&'built '+h.year,h.zip,h.district&&h.district+' schools'].filter(Boolean).join(', ');
+    $('note').textContent=facts+(facts?'. ':'')+(h.note||'')+(h.zone?` Typical 3-bed home in ${h.zip}: ${usd(h.zone.typical)}, ${h.zone.growth<0?'down':'up'} ${Math.abs(h.zone.growth)}% in a year (Zillow, Nov 2026).`:'')+' ';}
   $('setFields').innerHTML=SETS.map((f)=>field('s-',f,s[f[0]])).join('');
 }
 function picker(){

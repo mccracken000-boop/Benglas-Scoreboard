@@ -81,3 +81,9 @@ test('homes still listed keep their estimates and cost nothing', async () => {
   assert.strictEqual(calls, 1);
   assert.deepStrictEqual(homes.map((h) => [h.id, h.price, h.value]), [['a', 230000, 260000]]);
 });
+test('listing facts keep foreclosure label, dates and price history', () => {
+  const f = F.listingFacts({ price: 90, listingType: 'Foreclosure', listedDate: '2026-12-01T00:00:00Z', daysOnMarket: 31, mlsNumber: '7',
+    history: { '2026-12-01': { price: 95 }, '2026-10-01': { price: 100 } }, listingAgent: { name: 'A' } });
+  assert.deepStrictEqual([f.distress.label, f.listed, f.firstPrice, f.priceStory, f.agent], ['Foreclosure', '2026-12-01', 100, '$100 on 2026-10-01, $95 on 2026-12-01.', 'A']);
+  assert.ok(!('distress' in F.listingFacts({ price: 90, listingType: 'Standard' })));
+});
