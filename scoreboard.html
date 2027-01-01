@@ -243,6 +243,8 @@
   input, select { min-height: 40px; padding: 7px 9px; min-width: 0; }
   input[type=color] { padding: 2px; width: 44px; }
   input.short { width: 76px; }
+  .nudge { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .nudge button { padding: 8px 2px; min-width: 0; text-transform: none; }
   select { flex: 1; }
   .kbd { font-size: 12px; color: var(--muted); font-family: system-ui, sans-serif; }
   .hint { margin-top: 12px; text-align: center; font-size: 13px; color: var(--muted); letter-spacing: .06em; }
@@ -307,8 +309,17 @@
       </div>
       <div class="row">
         <span class="lbl">Set</span>
-        <input class="short" id="in-clock" placeholder="15:00" inputmode="numeric" aria-label="Set game clock">
+        <input class="short" id="in-clock" placeholder="205" inputmode="numeric" pattern="[0-9:]*" aria-label="Set game clock, digits only, 205 means 2:05">
         <button id="btn-setclock">Set clock</button>
+        <span class="kbd">Type 205 for 2:05</span>
+      </div>
+      <div class="row nudge" id="nudge" aria-label="Adjust game clock">
+        <button data-nudge="-60000">−1m</button>
+        <button data-nudge="-10000">−10s</button>
+        <button data-nudge="-1000">−1s</button>
+        <button data-nudge="1000">+1s</button>
+        <button data-nudge="10000">+10s</button>
+        <button data-nudge="60000">+1m</button>
       </div>
       <div class="row">
         <span class="lbl">Play</span>
@@ -797,9 +808,16 @@
     const inp = $("in-clock"), ms = parseClock(inp.value);
     inp.value = "";
     if (ms == null) { inp.placeholder = "mm:ss"; return; }
-    snapshot(); S.clockMs = ms; S.clockAt = null; commit();
+    S.clockMs = ms; S.clockAt = null; commit();
   };
   $("in-clock").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-setclock").click(); });
+  document.querySelectorAll("[data-nudge]").forEach(b => b.onclick = () => {
+    const running = clockRunning();
+    const ms = Math.max(0, Math.min(99 * 60000 + 59000, curClock() + Number(b.dataset.nudge)));
+    S.clockMs = ms;
+    if (running && ms > 0) startClock(); else S.clockAt = null;
+    commit();
+  });
   $("btn-p40").onclick = () => playReset(40);
   $("btn-p25").onclick = () => playReset(25);
   $("btn-pstop").onclick = () => { stopPlay(); commit(); };
