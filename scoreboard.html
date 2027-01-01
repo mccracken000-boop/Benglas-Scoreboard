@@ -761,9 +761,22 @@
   $("tab-ctl").onclick = () => setMode("controls");
   $("btn-to-ctl").onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); setMode("controls"); };
   $("btn-fs").onclick = () => {
-    const d = document.documentElement;
-    if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {});
-    else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    const d = document.documentElement, btn = $("btn-fs");
+    const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (isFs) {
+      (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+      return;
+    }
+    const req = d.requestFullscreen || d.webkitRequestFullscreen;
+    const blocked = () => {
+      btn.textContent = "Fullscreen not allowed here";
+      setTimeout(() => { btn.textContent = "Fullscreen"; }, 3000);
+    };
+    if (!req) return blocked();
+    try {
+      const p = req.call(d);
+      if (p && p.catch) p.catch(blocked);
+    } catch (e) { blocked(); }
   };
   $("btn-clock").onclick = toggleClock;
   $("btn-qnext").onclick = () => setQuarter(S.quarter + 1);
