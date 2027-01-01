@@ -36,6 +36,18 @@ test('cash is found, not assumed: the down payment rises until the home pays its
   assert.deepStrictEqual(o.map((x) => x.name), ['Smallest down payment', 'Breaks even', 'Pays its own way', 'No loan']);
   assert.ok(Math.abs(o[1].cashFlow) < 0.01 && o.every((x, i) => !i || x.cashNeeded > o[i - 1].cashNeeded));
 });
+test('investors: each price sits on the edge of their stated targets', () => {
+  const h = { ...good, price: 220000, value: 250000 };
+  for (const w of D.investors(h, {})) {
+    const at = (p) => D.investors({ ...h, price: p, costBase: 250000 }, {}).find((x) => x.name === w.name).yes;
+    assert.deepStrictEqual([w.yes, at(w.most), at(w.most + 1000)], [false, true, false], w.name);
+  }
+});
+test('refinance returns cash, less fees, and carries the bigger loan', () => {
+  const r = D.refinance(good, {});
+  assert.ok(Math.abs(r.back - 120000 * 0.97) < 1e-6 && Math.abs(r.spent - 128600) < 1e-6 && Math.abs(r.left - (r.spent - r.back)) < 1e-6);
+  assert.strictEqual(D.refinance({ ...good, value: null }, {}), null);
+});
 test('irr', () => assert.ok(D.irr([-1, 50]) > 4000 && Math.abs(D.irr([-100, 10, 110]) - 10) < 1e-6));
 test('every listing scores without NaN', () => {
   for (const h of L.homes) { const e = D.evaluate(h, {}); assert.ok(Number.isFinite(e.cashFlow)); assert.ok(Number.isFinite(D.hold(h, {}, 10).profit)); }
@@ -102,9 +114,9 @@ test('each location check alone is a deal breaker', () => {
   assert.deepStrictEqual(D.blockers({ ...good, crime: null }, {}).map((b) => [b.key, b.flips]), [['crime', true]]);
 });
 test('good area at the wrong price is a negotiation; a bad area never is', () => {
-  const h = { ...good, price: 230000, value: 230000, rent: 1500, tax: 2400 }, e = D.evaluate(h, {});
+  const h = { ...good, price: 180000, value: 200000, rent: 1800 }, e = D.evaluate(h, {});
   assert.deepStrictEqual([e.money, e.light, e.negotiate], ['red', 'yellow', true]);
-  assert.deepStrictEqual([D.evaluate({ ...h, crime: 200 }, {}).light, D.evaluate({ ...h, price: 330000, value: 230000 }, {}).light], ['red', 'red']);
+  assert.deepStrictEqual([D.evaluate({ ...h, crime: 200 }, {}).light, D.evaluate({ ...h, price: 330000 }, {}).light], ['red', 'red']);
 });
 test('area score blends price and schools', () => {
   assert.deepStrictEqual([D.areaScore({ typical: 280, schools: 4 }, 280), D.areaScore({ typical: 280, schools: null }, 280), D.areaScore({ typical: 200, schools: 2 }, 280)], [3.5, 3, 2]);

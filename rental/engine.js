@@ -14,7 +14,8 @@
     { key: 'rentRatio', name: 'Monthly rent to price', good: 0.8, ok: 0.65, unit: '%', must: true },
     { key: 'cashFlow', name: 'Monthly cash left over', good: 100, ok: 0, unit: '$', must: true, breaker: true },
     { key: 'coverage', name: 'Income covers the loan', good: 1.15, ok: 1, unit: 'x', must: true, breaker: true },
-    { key: 'total', name: 'Yearly return over 10 years', good: 8, ok: 5, unit: '%', must: true, breaker: true },
+    { key: 'total', name: 'IRR, yearly return over 10 years', good: 12, ok: 10, unit: '%', must: true, breaker: true }, // ok: the S&P 500's long-run return
+    { key: 'cashReturn', name: 'Cash-on-cash, first year', good: 7, ok: 4, unit: '%', must: true, breaker: true },
     { key: 'ltv', name: 'Loan to value', good: 75, ok: 80, unit: '%', low: true, must: true, breaker: true },
     // Location. Judged first: any red here ends it, whatever the money says.
     { key: 'crime', name: 'Violent crime against US average', good: 75, ok: 100, unit: '%', low: true, must: true, breaker: true, place: true },
@@ -145,6 +146,7 @@
       cashFlow: price > 0 && rent > 0 ? cashFlow : null,
       coverage: rent > 0 ? (pi > 0 ? noi / pi : 99) : null,
       total: price > 0 && rent > 0 ? growth({ rent, running: total - pi, loan, pi, cashIn, value: value || price }, s, 10).irr : null,
+      cashReturn: cashIn > 0 && price > 0 && rent > 0 ? ((cashFlow * 12) / cashIn) * 100 : null,
       ltv: price > 0 ? (loan / Math.min(price, base)) * 100 : null,
       schools: has(home.schools) ? Number(home.schools) : null,
       crime: has(home.crime) ? Number(home.crime) : null,
@@ -157,14 +159,14 @@
     const unknown = checks.filter((c) => c.grade === 'unknown');
     const money = verdict(checks.filter((c) => !c.place)), location = verdict(checks.filter((c) => c.place));
     let light = verdict(checks);
-    // Good area, wrong price: worth a call when an offer within 25% of asking would break even.
+    // Good area, wrong price: worth a call when an offer within 25% of asking would be an OK deal.
     const workable = offer === undefined && location !== 'red' && money === 'red' ? maxOffer(home, settings, 'yellow') : null;
     const negotiate = Boolean(workable && workable < price && workable >= price * 0.75);
     if (negotiate) light = 'yellow';
 
     return { light, money, location, negotiate, checks, reds, unknown, costs, total, rent, price, cashFlow, noi: noi * 12, pi, loan,
       down, downPct: price > 0 ? (down / price) * 100 : 0, closing, repairs, cashIn, reserve, cashNeeded: cashIn + reserve,
-      cashReturn: cashIn > 0 ? ((cashFlow * 12) / cashIn) * 100 : null, capRate: price > 0 ? ((noi * 12) / price) * 100 : null };
+      cashReturn: m.cashReturn, irr: m.total, capRate: price > 0 ? ((noi * 12) / price) * 100 : null };
   }
 
   // Highest price at which every price-driven check reaches `level`. Ignores schools and neighborhood.
@@ -202,10 +204,36 @@
     if (even > s.downPct + 0.5 && even < 99.5) rows.push(['Breaks even', even]);
     if (plan.downPct > s.downPct + 0.5 && plan.downPct < 99.5) rows.push(['Pays its own way', plan.downPct]);
     rows.push(['No loan', 100]);
-    return rows.map(([name, pct]) => { const e = at(pct); return { name, pct, cashNeeded: e.cashNeeded, cashFlow: e.cashFlow, total: e.checks.find((c) => c.key === 'total').value }; });
+    return rows.map(([name, pct]) => { const e = at(pct); return { name, pct, cashNeeded: e.cashNeeded, cashFlow: e.cashFlow, total: e.irr }; });
   }
 
-  const api = { DEFAULTS, CHECKS, evaluate, maxOffer, cashOptions, blockers, limits, stress, areaScore, areaClass, middle, hold, payment, balance, irr };
+  // Return targets well-known investors have stated, each with their own way of paying. Returns here are before tax.
+  const INVESTORS = [
+    { name: 'Dave Ramsey', way: 'pays all cash', downPct: 100, cashReturn: 10, irr: 17 },
+    { name: 'Grant Cardone', way: 'borrows', downPct: 25, cashReturn: 7, irr: 15 },
+    { name: 'Dave Meyer, BiggerPockets', way: 'borrows', downPct: 25, cashReturn: 7, irr: 12 },
+  ];
+  function investors(home, settings) {
+    return INVESTORS.map((who) => {
+      const s = { ...settings, fixed: true, downPct: who.downPct };
+      const pass = (p) => { const e = evaluate(home, s, p); return e.cashReturn !== null && e.cashReturn >= who.cashReturn && e.irr !== null && e.irr >= who.irr; };
+      const e = evaluate(home, s);
+      let lo = 1000, hi = Math.max(num(home.price) * 2, 2000), most = null;
+      if (pass(lo)) { for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (pass(mid)) lo = mid; else hi = mid; } most = Math.floor(lo / 500) * 500; }
+      return { ...who, yes: pass(num(home.price)), gotCash: e.cashReturn, gotIrr: e.irr, most };
+    });
+  }
+
+  // Kiyosaki and McElroy: buy and repair with cash, then borrow 75% of the finished value to get the cash back.
+  function refinance(home, settings) {
+    const s = { ...DEFAULTS, ...settings }, value = num(home.value);
+    if (!value) return null;
+    const e = evaluate(home, { ...s, fixed: true, downPct: 100 }), loan = value * 0.75;
+    const back = loan * (1 - s.closingPct / 100), cashFlow = e.noi / 12 - payment(loan, s.rate, s.years);
+    return { spent: e.cashIn, back, left: e.cashIn - back, cashFlow, yes: back >= e.cashIn && cashFlow >= 0 };
+  }
+
+  const api = { DEFAULTS, CHECKS, evaluate, maxOffer, cashOptions, investors, refinance, blockers, limits, stress, areaScore, areaClass, middle, hold, payment, balance, irr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Deal = api;
 })(typeof window !== 'undefined' ? window : globalThis);
