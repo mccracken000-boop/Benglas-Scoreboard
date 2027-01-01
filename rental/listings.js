@@ -1,10 +1,166 @@
-// Collected by web search on 2027-01-01. zipValue: Zillow ZHVI, 3-bedroom, Nov 2026. `node rental/fetch.js` replaces this file.
+// Collected by web search on 2027-01-01; rents are estimates. `node rental/fetch.js --area <id>` replaces one area.
 const LISTINGS = {
- "source": "web search, not a live feed",
- "asOf": "2027-01-01",
- "market": "Cincinnati, OH",
- "rentIsGuess": true,
+ "feeds": {
+  "nky": {
+   "source": "web search",
+   "asOf": "2027-01-01"
+  },
+  "cincinnati": {
+   "source": "web search",
+   "asOf": "2027-01-01"
+  }
+ },
  "homes": [
+  {
+   "id": "306-w-33rd-st-covington",
+   "areaId": "nky",
+   "address": "306 W 33rd St, Covington",
+   "zip": 41015,
+   "price": 150000,
+   "beds": 3,
+   "baths": 1,
+   "sqft": 1040,
+   "year": null,
+   "value": null,
+   "rent": 1500,
+   "url": "https://mynkyhome.com/homes/under-250k-nky/",
+   "note": ""
+  },
+  {
+   "id": "31-loraine-ct-covington",
+   "areaId": "nky",
+   "address": "31 Loraine Ct, Covington",
+   "zip": null,
+   "price": 175000,
+   "beds": 3,
+   "baths": 1,
+   "sqft": 1214,
+   "year": null,
+   "value": null,
+   "rent": 1600,
+   "url": "https://mynkyhome.com/homes/under-250k-nky/",
+   "note": "ZIP not confirmed."
+  },
+  {
+   "id": "115-stevenson-rd-erlanger",
+   "areaId": "nky",
+   "address": "115 Stevenson Rd, Erlanger",
+   "zip": 41018,
+   "price": 180000,
+   "beds": 3,
+   "baths": 1,
+   "sqft": 1337,
+   "year": null,
+   "value": null,
+   "rent": 1700,
+   "url": "https://www.trulia.com/for_sale/Elsmere,KY/3_beds/",
+   "note": ""
+  },
+  {
+   "id": "3907-woodchase-dr-erlanger",
+   "areaId": "nky",
+   "address": "3907 Woodchase Dr, Erlanger",
+   "zip": 41018,
+   "price": 204900,
+   "beds": 3,
+   "baths": 2,
+   "sqft": null,
+   "year": null,
+   "value": null,
+   "rent": 1800,
+   "url": "https://www.trulia.com/for_sale/Elsmere,KY/3_beds/",
+   "note": ""
+  },
+  {
+   "id": "416-buckner-st-elsmere",
+   "areaId": "nky",
+   "address": "416 Buckner St, Elsmere",
+   "zip": 41018,
+   "price": 213000,
+   "beds": 3,
+   "baths": 1,
+   "sqft": null,
+   "year": null,
+   "value": null,
+   "rent": 1650,
+   "url": "https://www.redfin.com/city/6378/KY/Elsmere/3-bedrooms",
+   "note": ""
+  },
+  {
+   "id": "2976-senour-rd-independence",
+   "areaId": "nky",
+   "address": "2976 Senour Rd, Independence",
+   "zip": 41051,
+   "price": 219000,
+   "beds": 3,
+   "baths": 2,
+   "sqft": null,
+   "year": null,
+   "value": null,
+   "rent": 1850,
+   "url": "https://www.redfin.com/city/6378/KY/Elsmere/3-bedrooms",
+   "note": ""
+  },
+  {
+   "id": "478-cardinal-ct-erlanger",
+   "areaId": "nky",
+   "address": "478 Cardinal Ct, Erlanger",
+   "zip": 41018,
+   "price": 225000,
+   "beds": 3,
+   "baths": 1,
+   "sqft": 1056,
+   "year": null,
+   "value": null,
+   "rent": 1650,
+   "url": "https://www.trulia.com/for_sale/Elsmere,KY/3_beds/",
+   "note": ""
+  },
+  {
+   "id": "141-e-42nd-st-covington",
+   "areaId": "nky",
+   "address": "141 E 42nd St, Covington",
+   "zip": 41015,
+   "price": 225000,
+   "beds": 3,
+   "baths": 2,
+   "sqft": 1730,
+   "year": null,
+   "value": null,
+   "rent": 1850,
+   "url": "https://www.coldwellbankerhomes.com/ky/latonia/",
+   "note": ""
+  },
+  {
+   "id": "100-sanders-dr-florence",
+   "areaId": "nky",
+   "address": "100 Sanders Dr, Florence",
+   "zip": 41042,
+   "price": 229900,
+   "beds": 3,
+   "baths": 2,
+   "sqft": 1125,
+   "year": null,
+   "value": null,
+   "rent": 1850,
+   "url": "https://www.homes.com/elsmere-ky/houses-for-sale/",
+   "note": ""
+  },
+  {
+   "id": "402-downing-st-cold-spring",
+   "areaId": "nky",
+   "address": "402 Downing St, Cold Spring",
+   "zip": 41076,
+   "price": 230000,
+   "beds": 3,
+   "baths": 3,
+   "sqft": null,
+   "year": null,
+   "value": null,
+   "rent": 1900,
+   "url": "https://mynkyhome.com/homes/under-250k-nky/",
+   "note": ""
+  },
   {
    "id": "biehl-3928",
    "address": "3928 Biehl Ave",
@@ -16,13 +172,9 @@ const LISTINGS = {
    "year": null,
    "value": 221460,
    "rent": 1900,
-   "district": "Oak Hills Local",
-   "schools": 4,
-   "area": null,
    "url": "https://www.redfin.com/OH/Cincinnati/3911-Biehl-Ave-45248/home/101016714",
    "note": "Shown as pending on RE/MAX, so it may be gone. Value is a Redfin estimate.",
-   "zipValue": 263497,
-   "zipGrowth": 1.7
+   "areaId": "cincinnati"
   },
   {
    "id": "delhi-4321",
@@ -35,13 +187,9 @@ const LISTINGS = {
    "year": null,
    "value": null,
    "rent": 1800,
-   "district": "Oak Hills Local",
-   "schools": 4,
-   "area": null,
    "url": "https://www.redfin.com/school/67413/OH/Cincinnati/Oak-Hills-High-School",
    "note": "Listed as updated. No value estimate found.",
-   "zipValue": 216715,
-   "zipGrowth": 0.5
+   "areaId": "cincinnati"
   },
   {
    "id": "chantilly-5134",
@@ -54,11 +202,9 @@ const LISTINGS = {
    "year": null,
    "value": null,
    "rent": 1800,
-   "district": "Oak Hills Local",
-   "schools": 4,
-   "area": null,
    "url": "https://www.redfin.com/school/67413/OH/Cincinnati/Oak-Hills-High-School",
-   "note": "2015 roof, one-level living, fenced yard. No size or value estimate found. ZIP not confirmed."
+   "note": "2015 roof, one-level living, fenced yard. No size or value estimate found. ZIP not confirmed.",
+   "areaId": "cincinnati"
   },
   {
    "id": "eyrich-3689",
@@ -71,13 +217,9 @@ const LISTINGS = {
    "year": null,
    "value": null,
    "rent": 1600,
-   "district": "Oak Hills Local",
-   "schools": 4,
-   "area": null,
    "url": "https://www.redfin.com/school/67413/OH/Cincinnati/Oak-Hills-High-School",
    "note": "Listed as updated, but only 792 sq ft. No value estimate found.",
-   "zipValue": 263497,
-   "zipGrowth": 1.7
+   "areaId": "cincinnati"
   },
   {
    "id": "northglen-6010",
@@ -90,11 +232,9 @@ const LISTINGS = {
    "year": null,
    "value": null,
    "rent": 2050,
-   "district": "Oak Hills Local",
-   "schools": 4,
-   "area": null,
    "url": "https://www.redfin.com/school/67413/OH/Cincinnati/Oak-Hills-High-School",
-   "note": "Listed with a new roof and updated interior. No value estimate found. ZIP not confirmed."
+   "note": "Listed with a new roof and updated interior. No value estimate found. ZIP not confirmed.",
+   "areaId": "cincinnati"
   },
   {
    "id": "grovewood-3418",
@@ -107,13 +247,9 @@ const LISTINGS = {
    "year": null,
    "value": null,
    "rent": 1950,
-   "district": "Northwest Local",
-   "schools": 4,
-   "area": null,
    "url": "https://www.redfin.com/city/3879/OH/Cincinnati/homes-for-sale-under-250000",
    "note": "Listing mentions a 2024 furnace and AC, and elsewhere says HVAC is 7 years old. Ask. No value estimate found.",
-   "zipValue": 205710,
-   "zipGrowth": 0.1
+   "areaId": "cincinnati"
   },
   {
    "id": "coolidge-1304",
@@ -126,13 +262,9 @@ const LISTINGS = {
    "year": null,
    "value": null,
    "rent": 2050,
-   "district": "Forest Hills Local",
-   "schools": 5,
-   "area": null,
    "url": "https://www.movoto.com/anderson-twp-oh/",
    "note": "Listing page may be months old. No size or value estimate found.",
-   "zipValue": 282748,
-   "zipGrowth": 1.3
+   "areaId": "cincinnati"
   },
   {
    "id": "berkshire-1861",
@@ -145,13 +277,9 @@ const LISTINGS = {
    "year": null,
    "value": null,
    "rent": 2050,
-   "district": "Forest Hills Local",
-   "schools": 5,
-   "area": null,
    "url": "https://www.movoto.com/anderson-twp-oh/",
    "note": "Another page shows $274,900. Listing may be months old.",
-   "zipValue": 282748,
-   "zipGrowth": 1.3
+   "areaId": "cincinnati"
   },
   {
    "id": "savannah-6418",
@@ -164,13 +292,9 @@ const LISTINGS = {
    "year": 1938,
    "value": 195000,
    "rent": 1650,
-   "district": "",
-   "schools": null,
-   "area": null,
    "url": "https://www.zillow.com/cincinnati-oh/under-250000/",
    "note": "Priced above the Redfin estimate. The street may fall in Cincinnati or North College Hill schools, so the stars are blank.",
-   "zipValue": 212996,
-   "zipGrowth": 0.8
+   "areaId": "cincinnati"
   },
   {
    "id": "stover-6262",
@@ -183,13 +307,9 @@ const LISTINGS = {
    "year": 1937,
    "value": null,
    "rent": 1700,
-   "district": "Cincinnati Public",
-   "schools": 3,
-   "area": null,
    "url": "https://www.redfin.com/zipcode/45237",
    "note": "Sites disagree on beds, baths, size and year built. No value estimate found.",
-   "zipValue": 200679,
-   "zipGrowth": -1.8
+   "areaId": "cincinnati"
   }
  ]
 };

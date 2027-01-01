@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Rental deal check</title>
-<meta name="claude:search" content="A rental property evaluator. Pick a home or add your own, and a traffic signal shows green, yellow or red with the full monthly cost, nine deal checks and the price at which it would work. Deep navy page with large signal lamps. Also known as a rental calculator, buy-and-hold deal analyzer or landlord cash flow tool.">
+<meta name="claude:search" content="A rental property evaluator. Switch search area, pick a home or add your own, and a traffic signal shows green, yellow or red with the full monthly cost, nine deal checks and the price at which it would work. Deep navy page with large signal lamps. Also known as a rental calculator, buy-and-hold deal analyzer or landlord cash flow tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <style>
@@ -35,14 +35,18 @@ button,.btn{font:inherit;color:var(--ink);background:none;border:1px solid var(-
 .num{font-variant-numeric:tabular-nums;text-align:right}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin:14px 0}
 label{display:flex;flex-direction:column;justify-content:flex-end;font-size:14px;color:var(--soft);gap:4px}
-input{font:16px 'Hanken Grotesk',system-ui,sans-serif;color:var(--ink);background:var(--deep);border:1px solid #5d7f9f;border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+input,select{font:16px 'Hanken Grotesk',system-ui,sans-serif;color:var(--ink);background:var(--deep);border:1px solid #5d7f9f;border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
 input::placeholder{color:#9db8cf;opacity:1}
 .deep input{background:var(--bg)}
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#areas{margin:20px 0 14px;gap:0}#areas button{border-radius:0;margin-left:-1px}#areas button:first-child{border-radius:6px 0 0 6px}#areas button:last-child{border-radius:0 6px 6px 0}#areas button[aria-pressed=true]{background:var(--sky);color:var(--bg);font-weight:600}
+.pick label{flex:0 1 240px}
 @media(max-width:800px){.main{grid-template-columns:minmax(0,1fr)}#list{max-height:264px;overflow-y:auto}}
 @media(max-width:480px){.verdict{grid-template-columns:72px minmax(0,1fr)}.signal{padding:8px;border-radius:14px}}
 </style></head><body>
-<header class="band"><h1>Rental deal check</h1><p id="finding"></p><p class="soft" id="basis"></p></header>
+<header class="band"><h1>Rental deal check</h1><p id="finding"></p><p class="soft" id="basis"></p>
+<div class="acts" id="areas" role="group" aria-label="Search area"></div>
+<div class="acts pick"><label for="town">Town<select id="town"></select></label><label for="max">Most you would pay ($)<input id="max" type="number" min="0" step="5000" inputmode="numeric" placeholder="Any"></label></div></header>
 <main class="band main">
 <nav aria-label="Homes"><ul id="list"></ul><div class="acts"><button id="add">Add a home</button><button id="undo" hidden>Undo remove</button></div></nav>
 <section>
@@ -57,8 +61,8 @@ input::placeholder{color:#9db8cf;opacity:1}
 <section class="band deep"><h2>How the light is decided</h2>
 <div class="two"><div><p><b>Green:</b> no red checks, nothing unknown, and discount, rent to price, cash left over, loan cover and loan to value are all green.</p><p><b>Red:</b> any one deal breaker is red (cash left over, loan cover, loan to value, reserves, schools or neighborhood), or any two checks are red.</p><p><b>Yellow:</b> everything in between, including homes with facts still missing.</p></div>
 <div><p>Income tax, depreciation and eviction costs are left out. This is a screening tool, not an appraisal or a loan offer. Confirm taxes with the county auditor, rent with local comps and condition with an inspector before you bid.</p>
-<p class="soft small">Starting assumptions: loan rate is the <a href="https://globenewswire.com/news-release/2026/12/31/3428921/0/en/mortgage-rates-average-7-25.html">7.25% Freddie Mac average of Dec 31, 2026</a> plus 0.75 points for a rental. <a href="https://www.wlwt.com/article/ohio-school-report-cards-2026-cincinnati-public-schools/73720012">School stars</a> are the 2025-26 state ratings, matched to homes by ZIP, so confirm the district. Insurance of $1,400 is just above <a href="https://www.steadily.com/faq/what-does-it-cost">a national median of $1,338</a>. Management of 10% is the <a href="https://www.home365.co/general-knowledge/property-management/property-management-fees-2026/">commonly quoted rate</a>. Property tax of 2.2%, vacancy, upkeep and growth are working estimates.</p></div></div></section>
-<script src="engine.js"></script><script src="listings.js"></script>
+<p class="soft small">Starting assumptions: loan rate is the <a href="https://globenewswire.com/news-release/2026/12/31/3428921/0/en/mortgage-rates-average-7-25.html">7.25% Freddie Mac average of Dec 31, 2026</a> plus 0.75 points for a rental. <a href="https://www.wlwt.com/article/ohio-school-report-cards-2026-cincinnati-public-schools/73720012">School stars</a> are the 2025-26 state ratings, matched to homes by ZIP, so confirm the district. <a href="https://www.wvxu.org/education/2026-10-15/northern-kentucky-school-report-cards-2026">Kentucky rates by color</a>, shown here as blue 5, green 4, yellow 3 and orange 2, which is not the same scale as Ohio's. Insurance of $1,400 is just above <a href="https://www.steadily.com/faq/what-does-it-cost">a national median of $1,338</a>. Management of 10% is the <a href="https://www.home365.co/general-knowledge/property-management/property-management-fees-2026/">commonly quoted rate</a>. Property tax of 2.2% in Ohio and 1.2% in Kentucky, vacancy, upkeep and growth are working estimates.</p></div></div></section>
+<script src="engine.js"></script><script src="areas.js"></script><script src="listings.js"></script>
 <script>
 {
 const $=(i)=>document.getElementById(i),KEY='rental-deal-v1';
@@ -66,12 +70,16 @@ const esc=(v)=>String(v??'').replace(/[&<>"']/g,(c)=>'&#'+c.charCodeAt(0)+';');
 const usd=(n)=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
 const pct=(n)=>n.toFixed(1)+'%';
 const WORDS={green:'Great deal',yellow:'OK deal',red:"Don't go near"};
-const HOME=[['address','Address','text'],['price','Asking price or your offer ($)'],['value','Market value ($)'],['rent','Monthly rent ($)'],['repairs','Repairs before renting ($)','','makeReady'],['tax','Property tax per year ($)'],['insurance','Insurance per year ($)','','insurance'],['hoa','HOA per month ($)'],['schools','School stars, 1 to 5'],['area','Neighborhood, 1 to 5']];
-const SETS=[['cash','Cash you have to invest ($)'],['downPct','Down payment (%)'],['rate','Loan rate (%)'],['years','Loan length (years)'],['closingPct','Closing costs (% of price)'],['makeReady','Usual repairs up front ($)'],['taxPct','Property tax (% of value)'],['insurance','Insurance per year ($)'],['vacancyPct','Time empty (%)'],['mgmtPct','Property manager (% of rent)'],['leaseUpPct','Finding a tenant (% of a month)'],['stayYears','Years a tenant stays'],['maintPct','Maintenance (% of value a year)'],['capexPct','Big replacements (% of rent)'],['otherMonthly','Other costs per month ($)'],['growthPct','Rent and value growth (% a year)'],['costGrowthPct','Cost growth (% a year)'],['sellPct','Cost to sell (%)']];
-let S={set:{},edits:{},added:[],gone:[],sel:null};
+const HOME=[['address','Address','text'],['zip','ZIP code'],['price','Asking price or your offer ($)'],['value','Market value ($)'],['rent','Monthly rent ($)'],['repairs','Repairs before renting ($)','','makeReady'],['tax','Property tax per year ($)'],['insurance','Insurance per year ($)','','insurance'],['hoa','HOA per month ($)'],['schools','School stars, 1 to 5'],['area','Neighborhood, 1 to 5']];
+const SETS=[['cash','Cash you have to invest ($)'],['downPct','Down payment (%)'],['rate','Loan rate (%)'],['years','Loan length (years)'],['closingPct','Closing costs (% of price)'],['makeReady','Usual repairs up front ($)'],['taxPct','Ohio property tax (% of value)'],['taxPctKY','Kentucky property tax (% of value)'],['insurance','Insurance per year ($)'],['vacancyPct','Time empty (%)'],['mgmtPct','Property manager (% of rent)'],['leaseUpPct','Finding a tenant (% of a month)'],['stayYears','Years a tenant stays'],['maintPct','Maintenance (% of value a year)'],['capexPct','Big replacements (% of rent)'],['otherMonthly','Other costs per month ($)'],['growthPct','Rent and value growth (% a year)'],['costGrowthPct','Cost growth (% a year)'],['sellPct','Cost to sell (%)']];
+let S={area:'all',town:'',max:null,set:{},edits:{},added:[],gone:[],sel:null};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const raw=()=>[...S.added,...LISTINGS.homes].filter((h)=>!S.gone.includes(h.id));
-const homes=()=>raw().map((h)=>({...h,...S.edits[h.id]}));
+const areaOf=(zip,id)=>AREAS.find((a)=>a.zips[zip])||AREAS.find((a)=>a.id===id);
+// Fills in what the ZIP tells us. `filled` keeps those values out of the edit boxes.
+const enrich=(h)=>{const a=areaOf(h.zip,h.areaId),z=a?.zips[h.zip];return {...h,areaId:a?.id,state:a?.state,zone:z,filled:h.schools==null&&z?.schools!=null?z.schools:null,schools:h.schools??z?.schools??null,district:h.district||z?.district||''}};
+const every=()=>raw().map((h)=>enrich({...h,...S.edits[h.id]}));
+const homes=()=>every().filter((h)=>h.id===S.fresh||((S.area==='all'||h.areaId===S.area)&&(!S.town||String(h.zip)===S.town)&&(!S.max||!h.price||h.price<=S.max)));
 const current=()=>{const all=homes();return all.find((h)=>h.id===S.sel)||all[0]};
 const settings=()=>({...Deal.DEFAULTS,...S.set});
 const show=(c)=>c.value===null?'Unknown':c.unit==='$'?usd(c.value):c.unit==='%'?c.value.toFixed(c.key==='rentRatio'?2:1)+'%':c.unit==='x'?(c.value>=99?'No loan':c.value.toFixed(2)+'x'):c.unit==='mo'?c.value.toFixed(1):String(c.value);
@@ -81,8 +89,9 @@ function results(){
   const set=settings(),all=homes(),scored=all.map((h)=>({h,e:Deal.evaluate(h,set)})),rank={green:0,yellow:1,red:2};
   scored.sort((a,b)=>rank[a.e.light]-rank[b.e.light]||b.e.cashFlow-a.e.cashFlow);
   const n={green:0,yellow:0,red:0};scored.forEach((x)=>n[x.e.light]++);
-  $('finding').textContent=!all.length?'Add a home to check it.':n.green?`${n.green} of ${all.length} homes ${n.green===1?'is a great deal':'are great deals'} with a loan at ${set.rate}%.`:n.yellow?`No great deals yet, but ${n.yellow} of ${all.length} ${n.yellow===1?'is':'are'} worth a closer look.`:`None of these ${all.length} homes works at the asking price.`;
-  $('basis').textContent=`${LISTINGS.market}. Homes from ${LISTINGS.source}, ${LISTINGS.asOf}. `+(LISTINGS.rentIsGuess?'Rents are estimates from area averages, and some homes may already be sold.':'Values and rents are model estimates.');
+  $('finding').textContent=!all.length?'No homes match this search.':n.green?`${n.green} of ${all.length} homes ${n.green===1?'is a great deal':'are great deals'} with a loan at ${set.rate}%.`:n.yellow?`No great deals yet, but ${n.yellow} of ${all.length} ${n.yellow===1?'is':'are'} worth a closer look.`:all.length===1?'This home does not work at the asking price.':`None of these ${all.length} homes works at the asking price.`;
+  const feeds=AREAS.filter((a)=>S.area==='all'||a.id===S.area).map((a)=>({a,f:LISTINGS.feeds[a.id]})).filter((x)=>x.f);
+  $('basis').textContent=feeds.map(({a,f})=>`${a.name}: ${f.source}, ${f.asOf}.`).join(' ')+(feeds.some((x)=>x.f.source==='web search')?' Web search homes use estimated rents and may already be sold.':' Values and rents are model estimates.');
   $('list').innerHTML=scored.map(({h,e})=>`<li><button data-id="${esc(h.id)}" aria-current="${h.id===current()?.id}"><span class="dot ${e.light}"></span><span>${esc(h.address||'New home')}<br><small class="soft">${WORDS[e.light]}, ${usd(e.price)}</small></span><span class="num">${usd(e.cashFlow)}<br><small class="soft">a month</small></span></button></li>`).join('');
   const h=current();document.querySelector('main section').hidden=!h;if(!h)return;
   const e=Deal.evaluate(h,set),ready=e.price>0&&e.rent>0;
@@ -100,18 +109,30 @@ const field=(pre,[k,l,type,d],v,ph)=>`<label for="${pre}${k}">${l}<input id="${p
 function fields(){
   const h=current(),s=settings();
   $('homeFields').parentElement.hidden=!h;
-  if(h){$('homeFields').innerHTML=HOME.map((f)=>field('h-',f,h[f[0]],f[3]?s[f[3]]:f[0]==='tax'?Math.round((h.value||h.price||0)*s.taxPct/100):f[0]==='hoa'?0:f[2]?'':'Unknown')).join('');
+  if(h){$('homeFields').innerHTML=HOME.map((f)=>field('h-',f,f[0]==='schools'&&h.filled!=null?'':h[f[0]],f[0]==='schools'&&h.filled!=null?h.filled+' (from ZIP)':f[3]?s[f[3]]:f[0]==='tax'?Math.round((h.value||h.price||0)*(h.state==='KY'?s.taxPctKY:s.taxPct)/100):f[0]==='hoa'?0:f[2]?'':'Unknown')).join('');
     const facts=[h.beds&&h.beds+' beds',h.baths&&h.baths+' baths',h.sqft&&h.sqft.toLocaleString('en-US')+' sq ft',h.year&&'built '+h.year,h.zip,h.district&&h.district+' schools',h.days!=null&&h.days+' days listed'].filter(Boolean).join(', ');
-    $('note').textContent=facts+(facts?'. ':'')+(h.note||'')+(h.zipValue?` Typical 3-bed home in ${h.zip}: ${usd(h.zipValue)}, ${h.zipGrowth<0?'down':'up'} ${Math.abs(h.zipGrowth)}% in a year (Zillow, Nov 2026).`:'')+' ';
+    $('note').textContent=facts+(facts?'. ':'')+(h.note||'')+(h.zone?` Typical 3-bed home in ${h.zip}: ${usd(h.zone.typical)}, ${h.zone.growth<0?'down':'up'} ${Math.abs(h.zone.growth)}% in a year (Zillow, Nov 2026).`:'')+' ';
     if(/^https:\/\//.test(h.url||'')){const a=document.createElement('a');a.href=h.url;a.textContent='Page where it was found';$('note').append(a)}}
   $('setFields').innerHTML=SETS.map((f)=>field('s-',f,s[f[0]])).join('');
 }
-const all=()=>{results();fields();save()};
+function picker(){
+  $('areas').innerHTML=[{id:'all',name:'Both areas'},...AREAS].map((a)=>`<button data-area="${a.id}" aria-pressed="${a.id===S.area}">${esc(a.name)}</button>`).join('');
+  const inArea=every().filter((h)=>S.area==='all'||h.areaId===S.area),count={};inArea.forEach((h)=>{if(h.zip)count[h.zip]=(count[h.zip]||0)+1});
+  const zs=Object.keys(count).map((z)=>[z,areaOf(z)?.zips[z]?.town||'Other']).sort((a,b)=>a[1].localeCompare(b[1]));
+  if(S.town&&!count[S.town])S.town='';
+  $('town').innerHTML='<option value="">All towns</option>'+zs.map(([z,t])=>`<option value="${esc(z)}" ${z===S.town?'selected':''}>${esc(t)}, ${esc(z)} (${count[z]})</option>`).join('');
+  if(document.activeElement!==$('max'))$('max').value=S.max??'';
+}
+const all=()=>{picker();results();fields();save()};
 const read=(t)=>t.type==='text'?t.value:t.value===''||!Number.isFinite(+t.value)?null:+t.value;
 $('homeFields').addEventListener('input',(ev)=>{const k=ev.target.dataset.k,h=current();if(!k)return;(S.edits[h.id]??={})[k]=read(ev.target);S.sel=h.id;save();results()});
 $('setFields').addEventListener('input',(ev)=>{const k=ev.target.dataset.k,v=read(ev.target);if(!k)return;if(v===null||(k==='years'&&v<1))delete S.set[k];else S.set[k]=v;save();results()});
+const look=()=>{S.sel=null;S.fresh=null;all()};
+$('areas').onclick=(ev)=>{const a=ev.target.dataset.area;if(!a)return;S.area=a;S.town='';look();document.querySelector(`[data-area="${a}"]`).focus()};
+$('town').onchange=()=>{S.town=$('town').value;look()};
+$('max').oninput=()=>{S.max=read($('max'));look()};
 $('list').addEventListener('click',(ev)=>{const b=ev.target.closest('button');if(!b)return;S.sel=b.dataset.id;all();if(innerWidth<800)$('verdict').scrollIntoView({block:'center'})});
-$('add').onclick=()=>{const id='mine-'+Date.now();S.added.unshift({id,address:'',price:null,value:null,rent:null,schools:null,area:null});S.sel=id;all();$('h-address').focus()};
+$('add').onclick=()=>{const id='mine-'+Date.now();S.added.unshift({id,areaId:S.area==='all'?AREAS[0].id:S.area,address:'',zip:null,price:null,value:null,rent:null,schools:null,area:null});S.sel=S.fresh=id;all();$('h-address').focus()};
 $('remove').onclick=()=>{const h=current();S.gone.push(h.id);S.sel=null;$('undo').hidden=false;all()};
 $('undo').onclick=()=>{S.sel=S.gone.pop();$('undo').hidden=!S.gone.length;all()};
 $('reset').onclick=()=>{delete S.edits[current().id];all()};

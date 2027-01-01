@@ -34,5 +34,5 @@ Unofficial fan project, not affiliated with Major League Baseball or its clubs.
 | --- | --- |
 | `rental/engine.js` | Costs, checks and verdict. Thresholds are in `CHECKS`, assumptions in `DEFAULTS` |
 | `rental/listings.js` | The homes. The first set came from web search, with estimated rents |
-| `rental/fetch.js` | Replaces the homes with RentCast data: `RENTCAST_API_KEY=... node rental/fetch.js --city Cincinnati --state OH` |
-| `rental/stars.json` | School stars by ZIP. Add `"area": 1-5` for a neighborhood score |
+| `rental/areas.js` | Search areas: ZIPs, towns, school ratings, typical prices. Add a block for a new area |
+| `rental/fetch.js` | Replaces one area's homes with RentCast data: `RENTCAST_API_KEY=... node rental/fetch.js --area nky` |

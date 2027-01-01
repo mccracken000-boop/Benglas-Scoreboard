@@ -36,17 +36,32 @@ test('irr', () => assert.ok(Math.abs(D.irr([-100, 10, 110]) - 10) < 1e-6));
 test('every listing scores without NaN', () => {
   for (const h of L.homes) { const e = D.evaluate(h, {}); assert.ok(Number.isFinite(e.cashFlow)); assert.ok(Number.isFinite(D.hold(h, {}, 10).profit)); }
 });
-test('feed filters, maps fields and survives a failed estimate', async () => {
-  const rows = [
-    { id: 'a', formattedAddress: '1 A St, X, OH 45248', addressLine1: '1 A St', zipCode: '45248', price: 200000, bedrooms: 3, daysOnMarket: 9, hoa: { fee: 20 } },
-    { id: 'b', formattedAddress: '2 B St', price: 900000, bedrooms: 4 },
-    { id: 'c', formattedAddress: '3 C St', price: 150000, bedrooms: 3, daysOnMarket: 90 }];
+test('Kentucky homes use the Kentucky tax rate', () => {
+  const tax = (h) => D.evaluate({ ...h, tax: null }, {}).costs[1].monthly * 12;
+  assert.ok(Math.abs(tax({ ...good, state: 'KY' }) - 1920) < 0.01);
+  assert.ok(Math.abs(tax({ ...good, state: 'OH' }) - 3520) < 0.01);
+});
+const area = { id: 'x', lat: 1, lon: 2, radius: 3, zips: { 45248: { typical: 260000, schools: 4 }, 41011: { typical: 260000, schools: 2 } } };
+const row = (id, zipCode, price, bedrooms = 3) => ({ id, zipCode, price, bedrooms, formattedAddress: id + ' St', addressLine1: id + ' St', city: 'X' });
+test('feed ranks by price against the ZIP and skips weak schools, wrecks and other ZIPs', () => {
+  const rows = [row('a', '45248', 240000), row('b', '45248', 180000), row('weak', '41011', 150000), row('wreck', '45248', 50000), row('out', '99999', 200000), row('small', '45248', 190000, 2)];
+  assert.deepStrictEqual(F.pick(rows, area, { max: 280000, beds: 3, limit: 5 }).map((r) => r.id), ['b', 'a']);
+});
+test('feed maps fields, survives a failed estimate and stops at its budget', async () => {
+  let calls = 0;
   const get = async (u, o) => {
+    calls++;
     assert.strictEqual(o.headers['X-Api-Key'], 'k');
-    if (u.includes('/listings/sale')) return { ok: true, json: async () => rows };
-    if (u.includes('3+C')) return { ok: false, status: 404, text: async () => 'none' };
-    return { ok: true, json: async () => (u.includes('/avm/value') ? { price: 230000 } : { rent: 1800, rentRangeLow: 1700, rentRangeHigh: 1900 }) };
+    if (u.includes('/listings/sale')) return { ok: true, json: async () => [row('a', '45248', 240000), row('b', '45248', 180000), row('c', '45248', 250000)] };
+    if (u.includes('b+St')) return { ok: false, status: 404, text: async () => 'none' };
+    return { ok: true, json: async () => (u.includes('/avm/value') ? { price: 260000 } : { rent: 1800, rentRangeLow: 1700, rentRangeHigh: 1900 }) };
   };
-  const homes = await F.run({ city: 'X', state: 'OH', max: 250000, beds: 3, limit: 5, stars: { 45248: { schools: 4 } } }, 'k', get);
-  assert.deepStrictEqual(homes.map((h) => [h.id, h.value, h.rent, h.hoa, h.schools]), [['c', null, null, null, null], ['a', 230000, 1800, 20, 4]]);
+  const { homes } = await F.run(area, { max: 280000, beds: 3, limit: 5, budget: 5 }, 'k', get);
+  assert.strictEqual(calls, 5);
+  assert.deepStrictEqual(homes.map((h) => [h.id, h.value, h.rent]), [['b', null, null], ['a', 260000, 1800], ['c', null, null]]);
+});
+test('a refresh replaces only its own area', () => {
+  const out = F.merge({ feeds: { y: { source: 's' } }, homes: [{ id: 1, areaId: 'x' }, { id: 2, areaId: 'y' }] }, 'x', [{ id: 3, areaId: 'x' }], 'd');
+  assert.deepStrictEqual(out.homes.map((h) => h.id), [2, 3]);
+  assert.strictEqual(out.feeds.y.source, 's');
 });

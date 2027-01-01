@@ -3,7 +3,7 @@
   const DEFAULTS = {
     cash: 100000, downPct: 25, rate: 8, years: 30, closingPct: 3, makeReady: 5000,
     vacancyPct: 6, mgmtPct: 10, leaseUpPct: 50, stayYears: 2, maintPct: 1, capexPct: 5,
-    insurance: 1400, taxPct: 2.2, otherMonthly: 25, growthPct: 2.5, costGrowthPct: 3, sellPct: 7,
+    insurance: 1400, taxPct: 2.2, taxPctKY: 1.2, otherMonthly: 25, growthPct: 2.5, costGrowthPct: 3, sellPct: 7,
   };
 
   // Each check: at or past `good` is green, at or past `ok` is yellow, otherwise red.
@@ -66,7 +66,7 @@
 
     const costs = [
       ['Loan payment', pi],
-      ['Property tax', num(home.tax, (base * s.taxPct) / 100) / 12],
+      ['Property tax', num(home.tax, (base * (home.state === 'KY' ? s.taxPctKY : s.taxPct)) / 100) / 12],
       ['Insurance', num(home.insurance, s.insurance) / 12],
       ['HOA', num(home.hoa)],
       ['Empty months', rent - collected],
