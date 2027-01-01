@@ -324,6 +324,11 @@
         <button data-nudge="60000">+1m</button>
       </div>
       <div class="row">
+        <span class="lbl">Under 1:00</span>
+        <button class="grow" id="btn-whole">Seconds</button>
+        <button class="grow" id="btn-tenths">Tenths</button>
+      </div>
+      <div class="row">
         <span class="lbl">Play</span>
         <button id="btn-p40">40</button>
         <button id="btn-p25">25</button>
@@ -428,13 +433,14 @@
     away: teamFrom("PIT"), home: teamFrom("CIN"),
     quarter: 1, clockMs: QMS, clockAt: null, clockFloor: 0, playMs: 40000, playAt: null,
     possession: "home", down: 1, toGo: "10", side: "home", yard: 25, flag: false,
-    season: "regular", ev: null, rev: 0, by: "",
+    season: "regular", tenths: false, ev: null, rev: 0, by: "",
   });
   const normalize = (d) => {
     const s = Object.assign(freshState(), JSON.parse(JSON.stringify(d)));
     SIDES.forEach(k => { s[k] = Object.assign(freshState()[k], s[k]); });
     delete s.twoMinDone;
     if (s.season !== "playoff") s.season = "regular";
+    s.tenths = s.tenths === true;
     s.quarter = Math.max(1, Math.min(14, parseInt(s.quarter, 10) || 1));
     return s;
   };
@@ -676,7 +682,7 @@
 
   /* ---------- Rendering ---------- */
   function fmtClock(ms) {
-    if (ms >= 60000) {
+    if (ms >= 60000 || !S.tenths) {
       const t = Math.ceil(ms / 1000), m = Math.floor(t / 60), s = t % 60;
       return m + ":" + String(s).padStart(2, "0");
     }
@@ -751,6 +757,8 @@
 
     document.querySelectorAll("[data-down]").forEach(b => b.classList.toggle("on", +b.dataset.down === S.down));
     $("btn-flag").textContent = S.flag ? "Pick up flag" : "Throw flag";
+    $("btn-whole").classList.toggle("on", !S.tenths);
+    $("btn-tenths").classList.toggle("on", !!S.tenths);
     $("btn-regular").classList.toggle("on", !playoff());
     $("btn-playoff").classList.toggle("on", playoff());
     $("season-tag").hidden = !playoff();
@@ -858,6 +866,8 @@
   $("btn-regular").onclick = () => setSeason("regular");
   $("btn-playoff").onclick = () => setSeason("playoff");
   $("btn-end").onclick = endGame;
+  $("btn-whole").onclick = () => { if (S.tenths) { S.tenths = false; commit(); } };
+  $("btn-tenths").onclick = () => { if (!S.tenths) { S.tenths = true; commit(); } };
   $("btn-qprev").onclick = () => setQuarter(S.quarter - 1);
   $("btn-setclock").onclick = () => {
     const inp = $("in-clock"), ms = parseClock(inp.value);
