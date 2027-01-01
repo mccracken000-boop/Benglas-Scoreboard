@@ -1,4 +1,4 @@
-// Written by hand from web search on 2027-01-01. `node rental/fetch.js` replaces this file.
+// Collected by web search on 2027-01-01. zipValue: Zillow ZHVI, 3-bedroom, Nov 2026. `node rental/fetch.js` replaces this file.
 const LISTINGS = {
  "source": "web search, not a live feed",
  "asOf": "2027-01-01",
@@ -20,7 +20,9 @@ const LISTINGS = {
    "schools": 4,
    "area": null,
    "url": "https://www.redfin.com/OH/Cincinnati/3911-Biehl-Ave-45248/home/101016714",
-   "note": "Shown as pending on RE/MAX, so it may be gone. Value is a Redfin estimate."
+   "note": "Shown as pending on RE/MAX, so it may be gone. Value is a Redfin estimate.",
+   "zipValue": 263497,
+   "zipGrowth": 1.7
   },
   {
    "id": "delhi-4321",
@@ -37,12 +39,14 @@ const LISTINGS = {
    "schools": 4,
    "area": null,
    "url": "https://www.redfin.com/school/67413/OH/Cincinnati/Oak-Hills-High-School",
-   "note": "Listed as updated. No value estimate found."
+   "note": "Listed as updated. No value estimate found.",
+   "zipValue": 216715,
+   "zipGrowth": 0.5
   },
   {
    "id": "chantilly-5134",
    "address": "5134 Chantilly Dr",
-   "zip": 45238,
+   "zip": null,
    "price": 215000,
    "beds": 3,
    "baths": null,
@@ -54,7 +58,7 @@ const LISTINGS = {
    "schools": 4,
    "area": null,
    "url": "https://www.redfin.com/school/67413/OH/Cincinnati/Oak-Hills-High-School",
-   "note": "2015 roof, one-level living, fenced yard. No size or value estimate found."
+   "note": "2015 roof, one-level living, fenced yard. No size or value estimate found. ZIP not confirmed."
   },
   {
    "id": "eyrich-3689",
@@ -71,12 +75,14 @@ const LISTINGS = {
    "schools": 4,
    "area": null,
    "url": "https://www.redfin.com/school/67413/OH/Cincinnati/Oak-Hills-High-School",
-   "note": "Listed as updated, but only 792 sq ft. No value estimate found."
+   "note": "Listed as updated, but only 792 sq ft. No value estimate found.",
+   "zipValue": 263497,
+   "zipGrowth": 1.7
   },
   {
    "id": "northglen-6010",
    "address": "6010 North Glen Rd",
-   "zip": 45248,
+   "zip": null,
    "price": 282500,
    "beds": 3,
    "baths": 1.5,
@@ -88,7 +94,7 @@ const LISTINGS = {
    "schools": 4,
    "area": null,
    "url": "https://www.redfin.com/school/67413/OH/Cincinnati/Oak-Hills-High-School",
-   "note": "Listed with a new roof and updated interior. No value estimate found."
+   "note": "Listed with a new roof and updated interior. No value estimate found. ZIP not confirmed."
   },
   {
    "id": "grovewood-3418",
@@ -105,7 +111,9 @@ const LISTINGS = {
    "schools": 4,
    "area": null,
    "url": "https://www.redfin.com/city/3879/OH/Cincinnati/homes-for-sale-under-250000",
-   "note": "Listing mentions a 2024 furnace and AC, and elsewhere says HVAC is 7 years old. Ask. No value estimate found."
+   "note": "Listing mentions a 2024 furnace and AC, and elsewhere says HVAC is 7 years old. Ask. No value estimate found.",
+   "zipValue": 205710,
+   "zipGrowth": 0.1
   },
   {
    "id": "coolidge-1304",
@@ -122,7 +130,9 @@ const LISTINGS = {
    "schools": 5,
    "area": null,
    "url": "https://www.movoto.com/anderson-twp-oh/",
-   "note": "Listing page may be months old. No size or value estimate found."
+   "note": "Listing page may be months old. No size or value estimate found.",
+   "zipValue": 282748,
+   "zipGrowth": 1.3
   },
   {
    "id": "berkshire-1861",
@@ -139,7 +149,9 @@ const LISTINGS = {
    "schools": 5,
    "area": null,
    "url": "https://www.movoto.com/anderson-twp-oh/",
-   "note": "Another page shows $274,900. Listing may be months old."
+   "note": "Another page shows $274,900. Listing may be months old.",
+   "zipValue": 282748,
+   "zipGrowth": 1.3
   },
   {
    "id": "savannah-6418",
@@ -156,7 +168,9 @@ const LISTINGS = {
    "schools": null,
    "area": null,
    "url": "https://www.zillow.com/cincinnati-oh/under-250000/",
-   "note": "Priced above the Redfin estimate. The street may fall in Cincinnati or North College Hill schools, so the stars are blank."
+   "note": "Priced above the Redfin estimate. The street may fall in Cincinnati or North College Hill schools, so the stars are blank.",
+   "zipValue": 212996,
+   "zipGrowth": 0.8
   },
   {
    "id": "stover-6262",
@@ -173,7 +187,9 @@ const LISTINGS = {
    "schools": 3,
    "area": null,
    "url": "https://www.redfin.com/zipcode/45237",
-   "note": "Sites disagree on beds, baths, size and year built. No value estimate found."
+   "note": "Sites disagree on beds, baths, size and year built. No value estimate found.",
+   "zipValue": 200679,
+   "zipGrowth": -1.8
   }
  ]
 };

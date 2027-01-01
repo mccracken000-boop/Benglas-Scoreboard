@@ -102,7 +102,7 @@ function fields(){
   $('homeFields').parentElement.hidden=!h;
   if(h){$('homeFields').innerHTML=HOME.map((f)=>field('h-',f,h[f[0]],f[3]?s[f[3]]:f[0]==='tax'?Math.round((h.value||h.price||0)*s.taxPct/100):f[0]==='hoa'?0:f[2]?'':'Unknown')).join('');
     const facts=[h.beds&&h.beds+' beds',h.baths&&h.baths+' baths',h.sqft&&h.sqft.toLocaleString('en-US')+' sq ft',h.year&&'built '+h.year,h.zip,h.district&&h.district+' schools',h.days!=null&&h.days+' days listed'].filter(Boolean).join(', ');
-    $('note').textContent=facts+(facts?'. ':'')+(h.note||'')+' ';
+    $('note').textContent=facts+(facts?'. ':'')+(h.note||'')+(h.zipValue?` Typical 3-bed home in ${h.zip}: ${usd(h.zipValue)}, ${h.zipGrowth<0?'down':'up'} ${Math.abs(h.zipGrowth)}% in a year (Zillow, Nov 2026).`:'')+' ';
     if(/^https:\/\//.test(h.url||'')){const a=document.createElement('a');a.href=h.url;a.textContent='Page where it was found';$('note').append(a)}}
   $('setFields').innerHTML=SETS.map((f)=>field('s-',f,s[f[0]])).join('');
 }
