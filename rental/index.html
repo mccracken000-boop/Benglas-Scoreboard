@@ -42,7 +42,7 @@ input::placeholder{color:#9db8cf;opacity:1}
 #areas{margin:20px 0 14px;gap:0}#areas button{border-radius:0;margin-left:-1px}#areas button:first-child{border-radius:6px 0 0 6px}#areas button:last-child{border-radius:0 6px 6px 0}#areas button[aria-pressed=true]{background:var(--sky);color:var(--bg);font-weight:600}
 .pick label{flex:0 1 240px}
 @media(max-width:800px){.main{grid-template-columns:minmax(0,1fr)}#list{max-height:264px;overflow-y:auto}}
-@media(max-width:480px){.verdict{grid-template-columns:72px minmax(0,1fr)}.signal{padding:8px;border-radius:14px}}
+@media(max-width:480px){#areas{flex-wrap:nowrap}#areas button{padding:8px;font-size:15px;flex:auto}.verdict{grid-template-columns:72px minmax(0,1fr)}.signal{padding:8px;border-radius:14px}}
 </style></head><body>
 <header class="band"><h1>Rental deal check</h1><p id="finding"></p><p class="soft" id="basis"></p>
 <div class="acts" id="areas" role="group" aria-label="Search area"></div>

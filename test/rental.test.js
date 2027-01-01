@@ -65,3 +65,11 @@ test('a refresh replaces only its own area', () => {
   assert.deepStrictEqual(out.homes.map((h) => h.id), [2, 3]);
   assert.strictEqual(out.feeds.y.source, 's');
 });
+test('the monthly cap blocks request 51, and a new month starts again', () => {
+  const fs = require('node:fs'), f = require('node:path').join(fs.mkdtempSync(require('node:os').tmpdir() + '/u-'), 'usage.json');
+  let sent = 0; const get = (m) => F.metered(() => sent++, m, f);
+  for (let i = 0; i < 50; i++) get('2027-01')();
+  assert.throws(() => get('2027-01')(), /limit of 50/);
+  get('2027-02')();
+  assert.strictEqual(sent, 51);
+});

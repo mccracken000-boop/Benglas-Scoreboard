@@ -1,10 +1,12 @@
 // Pulls homes for sale in one search area from the RentCast API, picks the best-priced ones,
 // gets a value and rent estimate for each, and swaps them into rental/listings.js.
 //   node rental/fetch.js --area nky [--max 280000] [--beds 3] [--limit 10] [--budget 24]
-// Needs RENTCAST_API_KEY, unless a network proxy adds the key. --budget caps the requests spent.
+// Needs RENTCAST_API_KEY, unless a network proxy adds the key. --budget caps the requests in one run.
+// usage.json counts requests per calendar month, and no run goes past MONTHLY in total.
 const fs = require('fs'), path = require('path');
 const AREAS = require('./areas.js');
-const API = 'https://api.rentcast.io/v1';
+const API = 'https://api.rentcast.io/v1', MONTHLY = 50; // RentCast's free plan
+const USAGE = path.join(__dirname, 'usage.json');
 
 const query = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
@@ -26,6 +28,16 @@ function pick(listings, area, { max, beds, limit }) {
   return listings.filter((l) => area.zips[l.zipCode] && l.price > 0 && l.price <= max && (l.bedrooms || 0) >= beds
     && !(area.zips[l.zipCode].schools < 3 && area.zips[l.zipCode].schools !== null) && ratio(l) >= 0.4)
     .sort((a, b) => ratio(a) - ratio(b)).slice(0, limit);
+}
+
+// Refuses before sending once the month is full, and records each request before it goes out.
+function metered(get, month, file = USAGE) {
+  return (...a) => {
+    const u = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}, n = u[month] || 0;
+    if (n >= MONTHLY) throw new Error(`Monthly limit of ${MONTHLY} requests reached.`);
+    fs.writeFileSync(file, JSON.stringify({ ...u, [month]: n + 1 }, null, 1) + '\n');
+    return get(...a);
+  };
 }
 
 async function run(area, opts, key, get = fetch) {
@@ -57,7 +69,8 @@ async function main() {
   const area = AREAS.find((x) => x.id === arg('area'));
   if (!area) throw new Error(`Choose --area: ${AREAS.map((x) => x.id).join(', ')}`);
   const opts = { max: +arg('max', 280000), beds: +arg('beds', 3), limit: +arg('limit', 10), budget: +arg('budget', 24) };
-  const { homes, found, used } = await run(area, opts, process.env.RENTCAST_API_KEY);
+  const { homes, found, used } = await run(area, opts, process.env.RENTCAST_API_KEY,
+    metered(fetch, new Date().toISOString().slice(0, 7)));
   console.log(`${found} listings found, ${homes.length} picked, ${used} requests used.`);
   if (!homes.length) throw new Error('No homes matched, so listings.js was left alone.');
   const d = new Date(), asOf = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
@@ -65,5 +78,5 @@ async function main() {
   fs.writeFileSync(path.join(__dirname, 'listings.js'), `// Written by rental/fetch.js\nconst LISTINGS = ${JSON.stringify(out, null, 1)};\nif (typeof module !== "undefined") module.exports = LISTINGS;\n`);
 }
 
-module.exports = { run, toHome, pick, merge };
+module.exports = { run, toHome, pick, merge, metered };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });

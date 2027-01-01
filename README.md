@@ -36,3 +36,4 @@ Unofficial fan project, not affiliated with Major League Baseball or its clubs.
 | `rental/listings.js` | The homes. The first set came from web search, with estimated rents |
 | `rental/areas.js` | Search areas: ZIPs, towns, school ratings, typical prices. Add a block for a new area |
 | `rental/fetch.js` | Replaces one area's homes with RentCast data: `RENTCAST_API_KEY=... node rental/fetch.js --area nky` |
+| `rental/usage.json` | RentCast requests used each month. The feed stops at 50. Commit it after each run |
