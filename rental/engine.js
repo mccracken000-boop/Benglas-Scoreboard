@@ -17,7 +17,7 @@
     { key: 'ltv', name: 'Loan to value', good: 75, ok: 80, unit: '%', low: true, must: true, breaker: true },
     { key: 'reserve', name: 'Months of costs kept in reserve', good: 6, ok: 3, unit: 'mo', breaker: true },
     { key: 'schools', name: 'School district stars', good: 4, ok: 3, unit: 'stars', breaker: true },
-    { key: 'area', name: 'Neighborhood, your score', good: 4, ok: 3, unit: 'of 5', breaker: true },
+    { key: 'area', name: 'Neighborhood', good: 4, ok: 3, unit: 'of 5', breaker: true },
   ];
 
   const has = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
@@ -43,6 +43,51 @@
     return x >= check.good * s ? 'green' : x >= check.ok * s ? 'yellow' : 'red';
   }
 
+  function verdict(checks) {
+    const reds = checks.filter((c) => c.grade === 'red'), firm = reds.filter((c) => !c.estimated);
+    if (firm.some((c) => c.breaker) || firm.length >= 2) return 'red';
+    return !reds.length && checks.every((c) => c.grade !== 'unknown' && (!c.must || c.grade === 'green')) ? 'green' : 'yellow';
+  }
+
+  // 1 to 5 from what buyers pay there: 3 is the region's middle ZIP, and each 25% above or below moves it a point.
+  const areaScore = (typical, middle) => Math.min(5, Math.max(1, Math.round((4 * typical / middle - 1) * 2) / 2));
+
+  // Every check keeping a home from green. flips: meeting this one alone would turn it green.
+  function blockers(home, settings) {
+    const e = evaluate(home, settings);
+    return e.checks.filter((c) => c.grade === 'unknown' || c.grade === 'red' || (c.must && c.grade !== 'green'))
+      .map((c) => ({ ...c, flips: (c.key === 'area' || c.key === 'schools') && evaluate({ ...home, [c.key]: c.ok }, settings).light === 'green' }));
+  }
+
+  // How far rent can fall, or repairs climb, before the money light leaves green, and before it goes red.
+  function limits(home, settings) {
+    const rank = { green: 2, yellow: 1, red: 0 };
+    const edge = (key, from, to, want) => { // `from` passes when anything does
+      const pass = (v) => rank[evaluate({ ...home, [key]: v }, settings).money] >= want;
+      if (!pass(from)) return null;
+      if (pass(to)) return to;
+      let a = from, b = to;
+      for (let i = 0; i < 30; i++) { const mid = (a + b) / 2; if (pass(mid)) a = mid; else b = mid; }
+      return a;
+    };
+    const top = Math.max(num(home.rent) * 4, 10000), up = (v) => (v === null ? null : Math.ceil(v / 10) * 10), dn = (v) => (v === null ? null : Math.floor(v / 500) * 500);
+    return { rentGreen: up(edge('rent', top, 1, 2)), rentOk: up(edge('rent', top, 1, 1)),
+      repairsGreen: dn(edge('repairs', 0, 300000, 2)), repairsOk: dn(edge('repairs', 0, 300000, 1)) };
+  }
+
+  function stress(home, settings) {
+    const s = { ...DEFAULTS, ...settings }, fix = Math.max(25000, num(home.repairs, s.makeReady));
+    const low = has(home.rentLow) ? home.rentLow : num(home.rent) * 0.9, lowV = has(home.valueLow) ? home.valueLow : null;
+    const rows = [['As shown', {}]];
+    if (has(home.nearRent)) rows.push(['Rent matches nearby homes', { rent: home.nearRent }]);
+    if (has(home.nearValue)) rows.push(['Value matches nearby sales', { value: home.nearValue }]);
+    rows.push(['Rent at the low estimate', { rent: Math.min(low, num(home.rent)) }]);
+    if (lowV) rows.push(['Value at the low estimate', { value: Math.min(lowV, num(home.value, lowV)) }]);
+    rows.push(['Bigger repair bill', { repairs: fix }]);
+    rows.push(['All the low cases at once', { rent: Math.min(low, num(home.rent), num(home.nearRent, Infinity)), repairs: fix, ...(lowV && { value: Math.min(lowV, num(home.value, lowV), num(home.nearValue, Infinity)) }) }]);
+    return rows.map(([name, change]) => { const e = evaluate({ ...home, costBase: num(home.value) || num(home.price), ...change }, s); return { name, change, money: e.money, cashFlow: e.cashFlow }; });
+  }
+
   // Yearly rate that makes the flows worth zero today. null when there is none in range.
   function irr(flows) {
     const npv = (r) => flows.reduce((t, f, i) => t + f / Math.pow(1 + r, i), 0);
@@ -57,7 +102,7 @@
     const s = { ...DEFAULTS, ...settings };
     const list = num(home.price), price = offer === undefined ? list : offer;
     const value = has(home.value) && Number(home.value) > 0 ? Number(home.value) : null;
-    const base = value || list, rent = num(home.rent);
+    const base = value || list, upkeep = num(home.costBase, base), rent = num(home.rent);
     const repairs = num(home.repairs, s.makeReady);
     const down = (price * s.downPct) / 100, loan = price - down;
     const closing = (price * s.closingPct) / 100, cashIn = down + closing + repairs;
@@ -66,13 +111,13 @@
 
     const costs = [
       ['Loan payment', pi],
-      ['Property tax', num(home.tax, (base * (home.state === 'KY' ? s.taxPctKY : s.taxPct)) / 100) / 12],
+      ['Property tax', num(home.tax, (upkeep * (home.state === 'KY' ? s.taxPctKY : s.taxPct)) / 100) / 12],
       ['Insurance', num(home.insurance, s.insurance) / 12],
       ['HOA', num(home.hoa)],
       ['Empty months', rent - collected],
       ['Property manager', (collected * s.mgmtPct) / 100],
       ['Finding tenants', s.stayYears > 0 ? (rent * s.leaseUpPct) / 100 / (s.stayYears * 12) : 0],
-      ['Maintenance and repairs', (base * s.maintPct) / 100 / 12],
+      ['Maintenance and repairs', (upkeep * s.maintPct) / 100 / 12],
       ['Roof, HVAC, big replacements', (rent * s.capexPct) / 100],
       ['Other', s.otherMonthly],
     ].map(([name, monthly]) => ({ name, monthly }));
@@ -91,14 +136,16 @@
       schools: has(home.schools) ? Number(home.schools) : null,
       area: has(home.area) ? Number(home.area) : null,
     };
-    const checks = CHECKS.map((c) => ({ ...c, value: m[c.key], grade: grade(c, m[c.key]) }));
+    // An estimated neighborhood score can hold back a green light, but cannot turn a home red by itself.
+    const guess = m.area === null && has(home.areaEst);
+    if (guess) m.area = Number(home.areaEst);
+    const checks = CHECKS.map((c) => ({ ...c, value: m[c.key], grade: grade(c, m[c.key]), estimated: c.key === 'area' && guess }));
     const reds = checks.filter((c) => c.grade === 'red');
     const unknown = checks.filter((c) => c.grade === 'unknown');
-    let light = 'yellow';
-    if (reds.some((c) => c.breaker) || reds.length >= 2) light = 'red';
-    else if (!reds.length && !unknown.length && checks.every((c) => !c.must || c.grade === 'green')) light = 'green';
+    const place = (c) => c.key === 'schools' || c.key === 'area';
+    const light = verdict(checks), money = verdict(checks.filter((c) => !place(c))), location = verdict(checks.filter(place));
 
-    return { light, checks, reds, unknown, costs, total, rent, price, cashFlow, noi: noi * 12, pi, loan,
+    return { light, money, location, checks, reds, unknown, costs, total, rent, price, cashFlow, noi: noi * 12, pi, loan,
       down, closing, repairs, cashIn, capRate: price > 0 ? ((noi * 12) / price) * 100 : null };
   }
 
@@ -140,7 +187,7 @@
     return { rentTotal, sale, profit: rentTotal + sale - e.cashIn, irr: irr(flows) };
   }
 
-  const api = { DEFAULTS, CHECKS, evaluate, maxOffer, breakEvenDown, hold, payment, balance, irr };
+  const api = { DEFAULTS, CHECKS, evaluate, maxOffer, breakEvenDown, blockers, limits, stress, areaScore, hold, payment, balance, irr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Deal = api;
 })(typeof window !== 'undefined' ? window : globalThis);

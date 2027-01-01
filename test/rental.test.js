@@ -87,3 +87,24 @@ test('listing facts keep foreclosure label, dates and price history', () => {
   assert.deepStrictEqual([f.distress.label, f.listed, f.firstPrice, f.priceStory, f.agent], ['Foreclosure', '2026-12-01', 100, '$100 on 2026-10-01, $95 on 2026-12-01.', 'A']);
   assert.ok(!('distress' in F.listingFacts({ price: 90, listingType: 'Standard' })));
 });
+const montana = { ...L.homes.find((h) => h.address.startsWith('2484')), state: 'OH', schools: 3 };
+test('money and location get their own lights, and the blocker is named', () => {
+  const e = D.evaluate(montana, {});
+  assert.deepStrictEqual([e.money, e.location, e.light], ['green', 'yellow', 'yellow']);
+  assert.deepStrictEqual(D.blockers(montana, {}).map((b) => [b.key, b.flips]), [['area', true]]);
+  assert.strictEqual(D.evaluate({ ...montana, area: 3 }, {}).light, 'green');
+});
+test('a low estimated neighborhood holds back green but is not a deal breaker; your own low score is', () => {
+  assert.strictEqual(D.evaluate({ ...montana, areaEst: 2 }, {}).light, 'yellow');
+  assert.strictEqual(D.evaluate({ ...montana, areaEst: 4 }, {}).light, 'green');
+  assert.strictEqual(D.evaluate({ ...montana, areaEst: 4, area: 2 }, {}).light, 'red');
+});
+test('area score centers on the middle ZIP', () => assert.deepStrictEqual([D.areaScore(280, 280), D.areaScore(200, 280), D.areaScore(560, 280), D.areaScore(50, 280)], [3, 2, 5, 1]));
+test('limits sit on the edge of the money light', () => {
+  const l = D.limits(montana, {}), m = (x) => D.evaluate({ ...montana, ...x }, {}).money;
+  assert.deepStrictEqual([m({ rent: l.rentGreen }), m({ rent: l.rentGreen - 20 }), m({ rent: l.rentOk - 20 })], ['green', 'yellow', 'red']);
+  assert.deepStrictEqual([m({ repairs: l.repairsGreen }), m({ repairs: l.repairsGreen + 1000 })], ['green', 'yellow']);
+});
+test('stress rows never improve on the base case', () => {
+  for (const h of L.homes) { const r = D.stress(h, {}); for (const x of r) assert.ok(x.cashFlow <= r[0].cashFlow + 1e-6, h.address + ' ' + x.name); }
+});

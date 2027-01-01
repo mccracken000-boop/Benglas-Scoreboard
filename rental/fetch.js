@@ -21,14 +21,13 @@ function listingFacts(l) {
 }
 
 function toHome(l, value, rent, areaId) {
-  const range = (lo, hi) => `$${Math.round(lo).toLocaleString('en-US')} to $${Math.round(hi).toLocaleString('en-US')}`;
   return {
     id: String(l.id || l.formattedAddress), areaId, address: [l.addressLine1, l.city].filter(Boolean).join(', ') || l.formattedAddress,
     zip: l.zipCode ?? null, beds: l.bedrooms ?? null, baths: l.bathrooms ?? null,
     sqft: l.squareFootage ?? null, year: l.yearBuilt ?? null, hoa: l.hoa?.fee ?? null, ...listingFacts(l),
     value: value?.price ?? null, rent: rent?.rent ?? null, url: '',
-    note: [value?.priceRangeLow && `Value range ${range(value.priceRangeLow, value.priceRangeHigh)}.`,
-      rent?.rentRangeLow && `Rent range ${range(rent.rentRangeLow, rent.rentRangeHigh)}.`].filter(Boolean).join(' '),
+    note: '', valueLow: value?.priceRangeLow ?? null, valueHigh: value?.priceRangeHigh ?? null,
+    rentLow: rent?.rentRangeLow ?? null, rentHigh: rent?.rentRangeHigh ?? null,
   };
 }
 
