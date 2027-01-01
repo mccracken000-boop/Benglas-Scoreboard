@@ -1,6 +1,6 @@
 // Pulls homes for sale in one search area from the RentCast API, picks the best-priced ones,
 // gets a value and rent estimate for each, and swaps them into rental/listings.js.
-//   node rental/fetch.js --area nky [--max 280000] [--beds 3] [--limit 10] [--budget 24]
+//   node rental/fetch.js --area nky [--max 280000] [--beds 3] [--limit 10 new homes] [--budget 24]
 // Needs RENTCAST_API_KEY, unless a network proxy adds the key. --budget caps the requests in one run.
 // usage.json counts requests per calendar month, and no run goes past MONTHLY in total.
 const fs = require('fs'), path = require('path');
@@ -15,7 +15,7 @@ function toHome(l, value, rent, areaId) {
   return {
     id: String(l.id || l.formattedAddress), areaId, address: [l.addressLine1, l.city].filter(Boolean).join(', ') || l.formattedAddress,
     zip: l.zipCode ?? null, price: l.price, beds: l.bedrooms ?? null, baths: l.bathrooms ?? null,
-    sqft: l.squareFootage ?? null, year: l.yearBuilt ?? null, hoa: l.hoa?.fee ?? null, days: l.daysOnMarket ?? null,
+    sqft: l.squareFootage ?? null, year: l.yearBuilt ?? null, seen: l.lastSeenDate?.slice(0, 10) ?? null, hoa: l.hoa?.fee ?? null, days: l.daysOnMarket ?? null,
     value: value?.price ?? null, rent: rent?.rent ?? null, url: '',
     note: [value?.priceRangeLow && `Value range ${range(value.priceRangeLow, value.priceRangeHigh)}.`,
       rent?.rentRangeLow && `Rent range ${range(rent.rentRangeLow, rent.rentRangeHigh)}.`].filter(Boolean).join(' '),
@@ -40,7 +40,8 @@ function metered(get, month, file = USAGE) {
   };
 }
 
-async function run(area, opts, key, get = fetch) {
+// known: this area's homes from the last run. Ones still listed keep their paid-for estimates.
+async function run(area, opts, key, get = fetch, known = []) {
   let left = opts.budget;
   const call = async (p, q) => {
     if (left-- <= 0) throw new Error('request budget used up');
@@ -49,9 +50,13 @@ async function run(area, opts, key, get = fetch) {
     return r.json();
   };
   const found = await call('/listings/sale', { latitude: area.lat, longitude: area.lon, radius: area.radius,
-    propertyType: 'Single Family', status: 'Active', limit: 500 });
-  const homes = [];
-  for (const l of pick(found, area, opts)) {
+    propertyType: 'Single Family', status: 'Active', price: `*:${opts.max}`, bedrooms: `${opts.beds}:*`, limit: 500 });
+  const live = new Map(found.map((l) => [String(l.id || l.formattedAddress), l]));
+  const kept = known.filter((h) => h.value && h.rent && live.has(h.id))
+    .map((h) => ({ ...h, price: live.get(h.id).price, days: live.get(h.id).daysOnMarket ?? null }));
+  const have = new Set(kept.map((h) => h.id)), homes = [...kept];
+  for (const l of pick(found.filter((x) => !have.has(String(x.id || x.formattedAddress))), area, opts)) {
+    if (left < 2) break; // not enough left for both estimates
     const q = { address: l.formattedAddress, propertyType: l.propertyType, bedrooms: l.bedrooms,
       bathrooms: l.bathrooms, squareFootage: l.squareFootage };
     // One home without an estimate should not lose the rest of a paid run.
@@ -70,8 +75,8 @@ async function main() {
   if (!area) throw new Error(`Choose --area: ${AREAS.map((x) => x.id).join(', ')}`);
   const opts = { max: +arg('max', 280000), beds: +arg('beds', 3), limit: +arg('limit', 10), budget: +arg('budget', 24) };
   const { homes, found, used } = await run(area, opts, process.env.RENTCAST_API_KEY,
-    metered(fetch, new Date().toISOString().slice(0, 7)));
-  console.log(`${found} listings found, ${homes.length} picked, ${used} requests used.`);
+    metered(fetch, new Date().toISOString().slice(0, 7)), require('./listings.js').homes.filter((h) => h.areaId === area.id));
+  console.log(`${found} listings found, ${homes.length} kept or added, ${used} requests used.`);
   if (!homes.length) throw new Error('No homes matched, so listings.js was left alone.');
   const d = new Date(), asOf = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
   const out = merge(require('./listings.js'), area.id, homes, asOf);

@@ -47,7 +47,7 @@ test('feed ranks by price against the ZIP and skips weak schools, wrecks and oth
   const rows = [row('a', '45248', 240000), row('b', '45248', 180000), row('weak', '41011', 150000), row('wreck', '45248', 50000), row('out', '99999', 200000), row('small', '45248', 190000, 2)];
   assert.deepStrictEqual(F.pick(rows, area, { max: 280000, beds: 3, limit: 5 }).map((r) => r.id), ['b', 'a']);
 });
-test('feed maps fields, survives a failed estimate and stops at its budget', async () => {
+test('feed maps fields, survives a failed estimate and stops before a half-paid home', async () => {
   let calls = 0;
   const get = async (u, o) => {
     calls++;
@@ -56,9 +56,9 @@ test('feed maps fields, survives a failed estimate and stops at its budget', asy
     if (u.includes('b+St')) return { ok: false, status: 404, text: async () => 'none' };
     return { ok: true, json: async () => (u.includes('/avm/value') ? { price: 260000 } : { rent: 1800, rentRangeLow: 1700, rentRangeHigh: 1900 }) };
   };
-  const { homes } = await F.run(area, { max: 280000, beds: 3, limit: 5, budget: 5 }, 'k', get);
+  const { homes } = await F.run(area, { max: 280000, beds: 3, limit: 5, budget: 6 }, 'k', get);
   assert.strictEqual(calls, 5);
-  assert.deepStrictEqual(homes.map((h) => [h.id, h.value, h.rent]), [['b', null, null], ['a', 260000, 1800], ['c', null, null]]);
+  assert.deepStrictEqual(homes.map((h) => [h.id, h.value, h.rent]), [['b', null, null], ['a', 260000, 1800]]);
 });
 test('a refresh replaces only its own area', () => {
   const out = F.merge({ feeds: { y: { source: 's' } }, homes: [{ id: 1, areaId: 'x' }, { id: 2, areaId: 'y' }] }, 'x', [{ id: 3, areaId: 'x' }], 'd');
@@ -72,4 +72,12 @@ test('the monthly cap blocks request 51, and a new month starts again', () => {
   assert.throws(() => get('2027-01')(), /limit of 50/);
   get('2027-02')();
   assert.strictEqual(sent, 51);
+});
+test('homes still listed keep their estimates and cost nothing', async () => {
+  let calls = 0;
+  const get = async () => { calls++; return { ok: true, json: async () => [row('a', '45248', 230000)] }; };
+  const old = [{ id: 'a', areaId: 'x', price: 240000, value: 260000, rent: 1800 }, { id: 'gone', areaId: 'x', value: 1, rent: 1 }];
+  const { homes } = await F.run(area, { max: 280000, beds: 3, limit: 5, budget: 6 }, 'k', get, old);
+  assert.strictEqual(calls, 1);
+  assert.deepStrictEqual(homes.map((h) => [h.id, h.price, h.value]), [['a', 230000, 260000]]);
 });

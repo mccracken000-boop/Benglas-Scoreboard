@@ -88,6 +88,7 @@ const aim=(c)=>{const f=(n)=>c.unit==='$'?usd(n):c.unit==='%'?n+'%':c.unit==='x'
 function results(){
   const set=settings(),all=homes(),scored=all.map((h)=>({h,e:Deal.evaluate(h,set)})),rank={green:0,yellow:1,red:2};
   scored.sort((a,b)=>rank[a.e.light]-rank[b.e.light]||b.e.cashFlow-a.e.cashFlow);
+  if(all.length&&!all.some((h)=>h.id===S.sel))S.sel=scored[0].h.id;
   const n={green:0,yellow:0,red:0};scored.forEach((x)=>n[x.e.light]++);
   $('finding').textContent=!all.length?'No homes match this search.':n.green?`${n.green} of ${all.length} homes ${n.green===1?'is a great deal':'are great deals'} with a loan at ${set.rate}%.`:n.yellow?`No great deals yet, but ${n.yellow} of ${all.length} ${n.yellow===1?'is':'are'} worth a closer look.`:all.length===1?'This home does not work at the asking price.':`None of these ${all.length} homes works at the asking price.`;
   const feeds=AREAS.filter((a)=>S.area==='all'||a.id===S.area).map((a)=>({a,f:LISTINGS.feeds[a.id]})).filter((x)=>x.f);
@@ -95,9 +96,10 @@ function results(){
   $('list').innerHTML=scored.map(({h,e})=>`<li><button data-id="${esc(h.id)}" aria-current="${h.id===current()?.id}"><span class="dot ${e.light}"></span><span>${esc(h.address||'New home')}<br><small class="soft">${WORDS[e.light]}, ${usd(e.price)}</small></span><span class="num">${usd(e.cashFlow)}<br><small class="soft">a month</small></span></button></li>`).join('');
   const h=current();document.querySelector('main section').hidden=!h;if(!h)return;
   const e=Deal.evaluate(h,set),ready=e.price>0&&e.rent>0;
+  const gap=h.value?(h.value-e.price)/h.value*100:0;
   const why=(e.reds.length?'Red on: '+e.reds.map((c)=>c.name.toLowerCase()).join(', ')+'. ':'')+(e.unknown.length?'Still unknown: '+e.unknown.map((c)=>c.name.toLowerCase()).join(', ')+'.':'');
   $('verdict').className='verdict '+(ready?e.light:'unknown');
-  $('verdict').innerHTML=`<div class="signal" aria-hidden="true">${['red','yellow','green'].map((c)=>`<i class="${c} ${ready&&c===e.light?'on':''}"></i>`).join('')}</div><div><h2>${esc(h.address||'New home')}</h2><div id="word">${ready?WORDS[e.light]:'Enter a price and rent'}</div><p>${esc(ready?why||'Every check passes.':'')}</p></div>`;
+  $('verdict').innerHTML=`<div class="signal" aria-hidden="true">${['red','yellow','green'].map((c)=>`<i class="${c} ${ready&&c===e.light?'on':''}"></i>`).join('')}</div><div><h2>${esc(h.address||'New home')}</h2><div id="word">${ready?WORDS[e.light]:'Enter a price and rent'}</div><p>${esc(ready?why||'Every check passes.':'')}</p>${ready&&gap>=25?`<p><b>Priced ${Math.round(gap)}% below its estimated value.</b> That usually means heavy repairs or a stale listing. Get a repair quote and enter it below before trusting this light.</p>`:''}</div>`;
   const ok=ready?Deal.maxOffer(h,set,'yellow'):null,top=ready?Deal.maxOffer(h,set,'green'):null,be=ready?Deal.breakEvenDown(h,set):null,t=ready?Deal.hold(h,set,10):null;
   const keys=[['Left over each month',usd(e.cashFlow)],['Cash needed up front',usd(e.cashIn)],['Most to pay, to break even',ok?usd(ok):'None found'],['Most to pay, for green numbers',top?usd(top):'None found'],['Down payment to break even',be===null?'None works':Math.ceil(be)+'%'],['Cap rate',e.capRate===null?'-':pct(e.capRate)],['Profit if sold after 10 years',t?usd(t.profit):'-'],['Yearly return over 10 years',t&&t.irr!==null?pct(t.irr):'-']];
   $('keys').innerHTML=keys.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
