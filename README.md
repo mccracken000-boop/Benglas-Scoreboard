@@ -33,6 +33,9 @@ Unofficial fan project, not affiliated with Major League Baseball or its clubs.
 Location is judged first: violent crime, schools and neighborhood class can each rule a home out whatever the price.
 The app then works out the cash each home needs to pay its own way. There is no cash limit.
 
+The deciding money test follows BiggerPockets: cash-on-cash by year two of 7% in B areas, 4% in A and 8% in borderline ones.
+The home must also match the S&P 500's long-run 10% after tax. Each refresh pulls houses and 2 to 4-unit buildings (`--maxMulti 0` skips the buildings).
+
 | File | Purpose |
 | --- | --- |
 | `rental/engine.js` | Costs, checks and verdict. Thresholds are in `CHECKS`, assumptions in `DEFAULTS` |

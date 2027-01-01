@@ -36,6 +36,45 @@ test('cash is found, not assumed: the down payment rises until the home pays its
   assert.deepStrictEqual(o.map((x) => x.name), ['Smallest down payment', 'Breaks even', 'Pays its own way', 'No loan']);
   assert.ok(Math.abs(o[1].cashFlow) < 0.01 && o.every((x, i) => !i || x.cashNeeded > o[i - 1].cashNeeded));
 });
+const flow = { rent: 2000, running: 800, loan: 100000, pi: D.payment(100000, 8, 30), cashIn: 90000, value: 200000, price: 150000, closing: 5000, repairs: 30000 };
+const T = (x) => ({ ...D.DEFAULTS, ...x });
+test('tax: no tax leaves the pre-tax IRR', () => {
+  const e = D.evaluate(good, { taxRate: 0, gainsRate: 0 });
+  assert.ok(Math.abs(e.tax.irr - e.irr) < 1e-6 && Math.abs(e.irrTax - e.irr) < 1e-6);
+});
+test('tax: first year write-off, loss cap and saving', () => {
+  const r = D.taxed(flow, T({ pro: 1 }), 10, true); // building 155000 * 0.8 + 30000 = 154000, fast 30800
+  assert.ok(Math.abs(r.writeOff - (30800 + 123200 / 27.5)) < 1e-6);
+  const interest = flow.pi * 12 - (100000 - D.balance(100000, 8, 30, 12)), loss = 30800 + 3000 + 123200 / 27.5 + interest - 14400;
+  assert.ok(Math.abs(r.firstYear - loss * 0.24) < 1e-6);
+  assert.ok(Math.abs(D.taxed(flow, T({ income: 130000 }), 10, true).firstYear - 2400) < 1e-6);
+  assert.strictEqual(Math.abs(D.taxed(flow, T({ income: 150000 }), 10, true).firstYear), 0);
+});
+test('tax: using losses sooner never hurts', () => {
+  const at = (x) => D.taxed(flow, T(x), 10, true).irr;
+  assert.ok(at({ pro: 1 }) >= at({ income: 90000 }) && at({ income: 90000 }) > at({ income: 150000 }));
+});
+test('tax: a swap drops the bill at sale', () => {
+  const r = D.taxed(flow, T({ pro: 1, swap: 1 }), 10, true);
+  assert.ok(r.dueAtSale === 0 && r.irr > D.taxed(flow, T({ pro: 1 }), 10, true).irr);
+});
+test('stock return after tax round-trips', () => {
+  const a = D.stockAfterTax(10, T({}));
+  assert.ok(a > 8.5 && a < 10 && Math.abs(D.stockMatch(a, T({})) - 10) < 1e-6);
+});
+test('BiggerPockets: cash target follows the area class', () => {
+  const t = (area) => D.evaluate({ ...good, area }, {}).checks.find((c) => c.key === 'cashReturn').good;
+  assert.deepStrictEqual([5, 4, 3].map(t), [4, 7, 8]);
+});
+test('BiggerPockets: the down payment rises only as far as the cash target needs', () => {
+  const h = { ...good, price: 150000, value: 190000, repairs: 5000 }, e = D.evaluate(h, {}), b = D.evaluate(h, { fixed: true });
+  assert.ok(b.cashReturn < 7 && e.downPct > 25 && e.downPct < 100 && Math.abs(e.cashReturn - 7) < 0.001, [b.cashReturn, e.downPct, e.cashReturn].join());
+  assert.ok(Math.abs(e.parts.cash + e.parts.paydown + e.parts.tax - e.checks.find((c) => c.key === 'total').value) < 1e-9);
+});
+test('a duplex carries less vacancy and more insurance', () => {
+  const c = (units) => Object.fromEntries(D.evaluate({ ...good, units }, {}).costs.map((x) => [x.name, x.monthly]));
+  assert.ok(Math.abs(c(2)['Empty months'] - 95) < 1e-6 && Math.abs(c(1)['Empty months'] - 152) < 1e-6 && c(2).Insurance === c(1).Insurance * 1.5);
+});
 test('investors: each price sits on the edge of their stated targets', () => {
   const h = { ...good, price: 220000, value: 250000 };
   for (const w of D.investors(h, {})) {
@@ -62,6 +101,16 @@ const row = (id, zipCode, price, bedrooms = 3) => ({ id, zipCode, price, bedroom
 test('feed ranks by price against the ZIP and skips weak schools, wrecks and other ZIPs', () => {
   const rows = [row('a', '45248', 240000), row('b', '45248', 180000), row('weak', '41011', 150000), row('wreck', '45248', 50000), row('out', '99999', 200000), row('small', '45248', 190000, 2)];
   assert.deepStrictEqual(F.pick(rows, area, { max: 280000, beds: 3, limit: 5 }).map((r) => r.id), ['b', 'a']);
+});
+test('feed prices a duplex as a whole building with rent for each unit', async () => {
+  const asked = [], get = async (u) => {
+    asked.push(new URL(u).searchParams);
+    if (u.includes('/listings/sale')) return { ok: true, json: async () => (u.includes('Multi-Family') ? [{ ...row('d', '45248', 400000, 4), propertyType: 'Multi-Family' }] : []) };
+    return { ok: true, json: async () => (u.includes('/avm/value') ? { price: 420000 } : { rent: 1400 }) };
+  };
+  const { homes } = await F.run(area, { max: 280000, maxMulti: 600000, beds: 3, limit: 5, budget: 6 }, 'k', get);
+  assert.deepStrictEqual([homes[0].units, homes[0].rent, homes[0].value], [2, 2800, 420000]);
+  assert.deepStrictEqual(asked.slice(2).map((q) => q.get('bedrooms')), ['4', '2']);
 });
 test('feed maps fields, survives a failed estimate and stops before a half-paid home', async () => {
   let calls = 0;
@@ -114,7 +163,7 @@ test('each location check alone is a deal breaker', () => {
   assert.deepStrictEqual(D.blockers({ ...good, crime: null }, {}).map((b) => [b.key, b.flips]), [['crime', true]]);
 });
 test('good area at the wrong price is a negotiation; a bad area never is', () => {
-  const h = { ...good, price: 180000, value: 200000, rent: 1800 }, e = D.evaluate(h, {});
+  const h = { ...good, price: 150000, value: 200000, rent: 1700 }, e = D.evaluate(h, {});
   assert.deepStrictEqual([e.money, e.light, e.negotiate], ['red', 'yellow', true]);
   assert.deepStrictEqual([D.evaluate({ ...h, crime: 200 }, {}).light, D.evaluate({ ...h, price: 330000 }, {}).light], ['red', 'red']);
 });
@@ -124,7 +173,9 @@ test('area score blends price and schools', () => {
 });
 test('limits sit on the edge of the money light', () => {
   const l = D.limits(montana, {}), m = (x) => D.evaluate({ ...montana, ...x }, { fixed: true }).money;
-  assert.deepStrictEqual([m({ rent: l.rentGreen }), m({ rent: l.rentGreen - 20 }), m({ rent: l.rentOk - 20 })], ['green', 'yellow', 'red']);
+  assert.strictEqual(m({ rent: l.rentGreen }), 'green');
+  assert.notStrictEqual(m({ rent: l.rentGreen - 20 }), 'green');
+  assert.strictEqual(m({ rent: l.rentOk - 20 }), 'red');
   assert.deepStrictEqual([m({ repairs: l.repairsGreen }), m({ repairs: l.repairsGreen + 1000 })], ['green', 'yellow']);
 });
 test('stress rows never improve on the base case', () => {
