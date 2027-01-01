@@ -367,6 +367,11 @@
         <button class="grow" id="btn-new">New game</button>
       </div>
       <div class="row">
+        <span class="lbl">League</span>
+        <button class="grow" id="btn-nfl">NFL</button>
+        <button class="grow" id="btn-college">College</button>
+      </div>
+      <div class="row" id="season-row">
         <span class="lbl">Season</span>
         <button class="grow" id="btn-regular">Regular</button>
         <button class="grow" id="btn-playoff">Playoffs</button>
@@ -407,15 +412,87 @@
     ["SEA","Seattle","Seahawks","#002244","#69BE28"],["TB","Tampa Bay","Buccaneers","#D50A0A","#34302B"],
     ["TEN","Tennessee","Titans","#0C2340","#4B92DB"],["WAS","Washington","Commanders","#5A1414","#FFB612"],
   ];
+  /* College teams by conference: [abbr, school, nickname, primary, secondary]. Colors are close
+     approximations of each school's colors and can be changed per game with the color pickers. */
+  const COLLEGE = [
+    ["ACC", [
+      ["BC","Boston College","Eagles","#98002E","#BC9B6A"],["CAL","California","Golden Bears","#003262","#FDB515"],
+      ["CLEM","Clemson","Tigers","#F56600","#522D80"],["DUKE","Duke","Blue Devils","#003087","#FFFFFF"],
+      ["FSU","Florida State","Seminoles","#782F40","#CEB888"],["GT","Georgia Tech","Yellow Jackets","#B3A369","#003057"],
+      ["LOU","Louisville","Cardinals","#AD0000","#000000"],["MIA","Miami","Hurricanes","#F47321","#005030"],
+      ["NCST","NC State","Wolfpack","#CC0000","#000000"],["UNC","North Carolina","Tar Heels","#7BAFD4","#13294B"],
+      ["PITT","Pitt","Panthers","#003594","#FFB81C"],["SMU","SMU","Mustangs","#CC0035","#354CA1"],
+      ["STAN","Stanford","Cardinal","#8C1515","#FFFFFF"],["SYR","Syracuse","Orange","#F76900","#000E54"],
+      ["UVA","Virginia","Cavaliers","#232D4B","#F84C1E"],["VT","Virginia Tech","Hokies","#630031","#CF4420"],
+      ["WAKE","Wake Forest","Demon Deacons","#9E7E38","#000000"],
+    ]],
+    ["Big Ten", [
+      ["ILL","Illinois","Fighting Illini","#E84A27","#13294B"],["IND","Indiana","Hoosiers","#990000","#EEEDEB"],
+      ["IOWA","Iowa","Hawkeyes","#FFCD00","#000000"],["MD","Maryland","Terrapins","#E03A3E","#FFD520"],
+      ["MICH","Michigan","Wolverines","#00274C","#FFCB05"],["MSU","Michigan State","Spartans","#18453B","#FFFFFF"],
+      ["MINN","Minnesota","Golden Gophers","#7A0019","#FFCC33"],["NEB","Nebraska","Cornhuskers","#E41C38","#F5F1E7"],
+      ["NW","Northwestern","Wildcats","#4E2A84","#FFFFFF"],["OSU","Ohio State","Buckeyes","#BB0000","#666666"],
+      ["ORE","Oregon","Ducks","#154733","#FEE123"],["PSU","Penn State","Nittany Lions","#041E42","#FFFFFF"],
+      ["PUR","Purdue","Boilermakers","#CEB888","#000000"],["RUTG","Rutgers","Scarlet Knights","#CC0033","#5F6A72"],
+      ["UCLA","UCLA","Bruins","#2D68C4","#F2A900"],["USC","USC","Trojans","#990000","#FFC72C"],
+      ["WASH","Washington","Huskies","#4B2E83","#B7A57A"],["WIS","Wisconsin","Badgers","#C5050C","#FFFFFF"],
+    ]],
+    ["Big 12", [
+      ["ARIZ","Arizona","Wildcats","#CC0033","#003366"],["ASU","Arizona State","Sun Devils","#8C1D40","#FFC627"],
+      ["BAY","Baylor","Bears","#154734","#FFB81C"],["BYU","BYU","Cougars","#002E5D","#FFFFFF"],
+      ["CIN","Cincinnati","Bearcats","#E00122","#000000"],["COLO","Colorado","Buffaloes","#CFB87C","#000000"],
+      ["HOU","Houston","Cougars","#C8102E","#FFFFFF"],["ISU","Iowa State","Cyclones","#C8102E","#F1BE48"],
+      ["KU","Kansas","Jayhawks","#0051BA","#E8000D"],["KSU","Kansas State","Wildcats","#512888","#D1D1D1"],
+      ["OKST","Oklahoma State","Cowboys","#FF7300","#000000"],["TCU","TCU","Horned Frogs","#4D1979","#A3A9AC"],
+      ["TTU","Texas Tech","Red Raiders","#CC0000","#000000"],["UCF","UCF","Knights","#BA9B37","#000000"],
+      ["UTAH","Utah","Utes","#CC0000","#FFFFFF"],["WVU","West Virginia","Mountaineers","#002855","#EAAA00"],
+    ]],
+    ["SEC", [
+      ["ALA","Alabama","Crimson Tide","#9E1B32","#828A8F"],["ARK","Arkansas","Razorbacks","#9D2235","#FFFFFF"],
+      ["AUB","Auburn","Tigers","#0C2340","#E87722"],["FLA","Florida","Gators","#0021A5","#FA4616"],
+      ["UGA","Georgia","Bulldogs","#BA0C2F","#000000"],["UK","Kentucky","Wildcats","#0033A0","#FFFFFF"],
+      ["LSU","LSU","Tigers","#461D7C","#FDD023"],["MISS","Ole Miss","Rebels","#CE1126","#14213D"],
+      ["MSST","Mississippi State","Bulldogs","#660000","#FFFFFF"],["MIZ","Missouri","Tigers","#F1B82D","#000000"],
+      ["OU","Oklahoma","Sooners","#841617","#FDF9D8"],["SC","South Carolina","Gamecocks","#73000A","#000000"],
+      ["TENN","Tennessee","Volunteers","#FF8200","#58595B"],["TEX","Texas","Longhorns","#BF5700","#FFFFFF"],
+      ["TAMU","Texas A&M","Aggies","#500000","#FFFFFF"],["VAN","Vanderbilt","Commodores","#866D4B","#000000"],
+    ]],
+    ["Independent & other", [
+      ["ND","Notre Dame","Fighting Irish","#0C2340","#C99700"],["ARMY","Army","Black Knights","#000000","#D4BF91"],
+      ["NAVY","Navy","Midshipmen","#00205B","#C5B783"],["AF","Air Force","Falcons","#003087","#8A8D8F"],
+      ["M-OH","Miami (OH)","RedHawks","#C3142D","#FFFFFF"],["OHIO","Ohio","Bobcats","#00694E","#FFFFFF"],
+      ["TOL","Toledo","Rockets","#15397F","#FFD200"],["BSU","Boise State","Broncos","#0033A0","#D64309"],
+      ["MEM","Memphis","Tigers","#003087","#898D8D"],["TULN","Tulane","Green Wave","#006747","#418FDE"],
+      ["USF","South Florida","Bulls","#006747","#CFC493"],["JMU","James Madison","Dukes","#450084","#CBB677"],
+      ["LIB","Liberty","Flames","#0A254E","#C41230"],["APP","App State","Mountaineers","#222222","#FFCC00"],
+      ["MRSH","Marshall","Thundering Herd","#00B140","#FFFFFF"],["ORST","Oregon State","Beavers","#DC4405","#000000"],
+      ["WSU","Washington State","Cougars","#981E32","#5E6A71"],["SDSU","San Diego State","Aztecs","#A6192E","#000000"],
+      ["UNLV","UNLV","Rebels","#CF0A2C","#666666"],
+    ]],
+  ];
+  const COLLEGE_ALL = COLLEGE.flatMap(g => g[1]);
+  const DEFAULTS = { nfl: ["PIT", "CIN"], college: ["M-OH", "CIN"] };
   const QMS = 15 * 60 * 1000, OTMS = 10 * 60 * 1000;
   /* NFL overtime rules. Regular season: one 10:00 OT, 2 timeouts each, can end tied.
      Playoffs: 15:00 OT periods until there's a winner; 3 timeouts each per pair of OT periods,
-     with a two-minute warning at the end of every second OT period. */
-  const playoff = () => S.season === "playoff";
-  const maxQ = () => playoff() ? 14 : 5;
-  const periodLen = (q) => q <= 4 || playoff() ? QMS : OTMS;
-  const hasTwoMin = (q) => q === 2 || q === 4 || (q >= 5 && (!playoff() || (q - 4) % 2 === 0));
-  const timeoutReset = (q) => q === 3 ? 3 : q < 5 ? 0 : playoff() ? ((q - 4) % 2 === 1 ? 3 : 0) : (q === 5 ? 2 : 0);
+     with a two-minute warning at the end of every second OT period.
+     College: 3 timeouts per half and a two-minute timeout in each half. Overtime is untimed:
+     each team gets a possession from the opponent's 25, a TD in 2OT must go for 2, and from
+     3OT on the teams alternate 2-point tries. One timeout per team in 1OT and in 2OT, then a
+     single timeout for the rest of the game from 3OT on. No ties. */
+  const college = () => S.league === "college";
+  const playoff = () => !college() && S.season === "playoff";
+  const collegeOT = () => college() && S.quarter >= 5;
+  const maxQ = () => college() || playoff() ? 14 : 5;
+  const periodLen = (q) => q <= 4 ? QMS : college() ? 0 : playoff() ? QMS : OTMS;
+  const hasTwoMin = (q) => q === 2 || q === 4 || (!college() && q >= 5 && (!playoff() || (q - 4) % 2 === 0));
+  const timeoutReset = (q) => {
+    if (q === 3) return 3;
+    if (q < 5) return 0;
+    if (college()) return q <= 7 ? 1 : 0;
+    if (playoff()) return (q - 4) % 2 === 1 ? 3 : 0;
+    return q === 5 ? 2 : 0;
+  };
   const KEY = "gameday-scoreboard-v2", OLDKEY = "gameday-scoreboard-v1", MODEKEY = "gameday-mode";
   const SIDES = ["away", "home"];
   const CID = Math.random().toString(36).slice(2, 10);
@@ -425,21 +502,26 @@
   const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v || "") ? v : d;
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const teamFrom = (abbr) => {
-    const t = TEAMS.find(x => x[0] === abbr);
+  const listFor = (league) => league === "college" ? COLLEGE_ALL : TEAMS;
+  const teamFrom = (abbr, league) => {
+    const list = listFor(league);
+    const t = list.find(x => x[0] === abbr) || list[0];
     return { abbr: t[0], city: t[1], name: t[2], c1: t[3], c2: t[4], record: "0-0", score: 0, timeouts: 3 };
   };
+  const isPreset = (t, league) => listFor(league).some(x => x[0] === t.abbr && x[2] === t.name);
   const freshState = () => ({
-    away: teamFrom("PIT"), home: teamFrom("CIN"),
+    league: "nfl",
+    away: teamFrom("PIT", "nfl"), home: teamFrom("CIN", "nfl"),
     quarter: 1, clockMs: QMS, clockAt: null, clockFloor: 0, playMs: 40000, playAt: null,
     possession: "home", down: 1, toGo: "10", side: "home", yard: 25, flag: false,
-    season: "regular", tenths: false, ev: null, rev: 0, by: "",
+    season: "regular", tenths: false, final: false, ev: null, rev: 0, by: "",
   });
   const normalize = (d) => {
     const s = Object.assign(freshState(), JSON.parse(JSON.stringify(d)));
     SIDES.forEach(k => { s[k] = Object.assign(freshState()[k], s[k]); });
     delete s.twoMinDone;
     if (s.season !== "playoff") s.season = "regular";
+    if (s.league !== "college") s.league = "nfl";
     s.tenths = s.tenths === true;
     s.quarter = Math.max(1, Math.min(14, parseInt(s.quarter, 10) || 1));
     return s;
@@ -522,7 +604,11 @@
 
   /* ---------- Build team panels & controls ---------- */
   const FOOTBALL = `<svg viewBox="0 0 64 40" aria-hidden="true"><ellipse cx="32" cy="20" rx="30" ry="18" fill="#7a3b16" stroke="#3b1a06" stroke-width="2"/><path d="M10 9 Q14 20 10 31 M54 9 Q50 20 54 31" stroke="#fff" stroke-width="2.5" fill="none"/><path d="M20 20H44" stroke="#fff" stroke-width="2.5"/><path d="M24 16v8M28 16v8M32 16v8M36 16v8M40 16v8" stroke="#fff" stroke-width="2.2"/></svg>`;
-  const opts = TEAMS.map(t => `<option value="${t[0]}">${t[1]} ${t[2]}</option>`).join("");
+  const optsFor = (league) => (league === "college"
+    ? COLLEGE.map(([conf, list]) => `<optgroup label="${conf}">` + list.map(t => `<option value="${t[0]}">${esc(t[1])} ${esc(t[2])}</option>`).join("") + `</optgroup>`).join("")
+    : TEAMS.map(t => `<option value="${t[0]}">${t[1]} ${t[2]}</option>`).join("")) + `<option value="">Custom</option>`;
+  const opts = optsFor("nfl");
+  let optsLeague = "nfl";
 
   SIDES.forEach(side => {
     $("team-" + side).innerHTML = `
@@ -552,7 +638,7 @@
         <button class="grow" data-act="ball">Has ball</button>
       </div>
       <div class="row">
-        <select data-act="preset" id="preset-${side}" aria-label="Team">${opts}<option value="">Custom</option></select>
+        <select data-act="preset" id="preset-${side}" aria-label="Team">${opts}</select>
         <input class="short" data-act="record" id="record-${side}" placeholder="0-0" aria-label="Record">
       </div>
       <div class="row">
@@ -576,7 +662,7 @@
       snapshot();
       if (a === "preset") {
         if (!e.target.value) return;
-        const n = teamFrom(e.target.value);
+        const n = teamFrom(e.target.value, S.league);
         Object.assign(t, { abbr: n.abbr, city: n.city, name: n.name, c1: n.c1, c2: n.c2 });
       } else if (a === "record") t.record = e.target.value.trim().slice(0, 12);
       else if (a === "name") { t.name = e.target.value.trim().slice(0, 24) || t.name; t.city = ""; }
@@ -604,7 +690,7 @@
   /* ---------- Actions ---------- */
   function startClock() {
     const ms = curClock();
-    if (ms <= 0) return;
+    if (ms <= 0 || collegeOT()) return;
     S.clockMs = ms; S.clockAt = now();
     S.clockFloor = hasTwoMin(S.quarter) && ms > 120000 ? 120000 : 0;
   }
@@ -636,9 +722,29 @@
     const prev = S.quarter;
     S.quarter = Math.max(1, Math.min(maxQ(), q));
     S.clockMs = periodLen(S.quarter); S.clockAt = null; S.clockFloor = 0;
-    S.playMs = 40000; S.playAt = null;
+    S.playMs = 40000; S.playAt = null; S.final = false;
     const tos = timeoutReset(S.quarter);
     if (S.quarter > prev && tos) SIDES.forEach(s => S[s].timeouts = tos);
+    if (collegeOT()) {
+      /* Each OT possession starts at the opponent's 25; from 3OT it's a 2-point try from the 3. */
+      S.side = other(S.possession); S.down = 1;
+      if (S.quarter >= 7) { S.yard = 3; S.toGo = "Goal"; } else { S.yard = 25; S.toGo = "10"; }
+    }
+    commit();
+  }
+  function setLeague(league) {
+    if (S.league === league) return;
+    snapshot();
+    const from = S.league;
+    S.league = league;
+    SIDES.forEach((s, i) => {
+      if (isPreset(S[s], from)) {
+        const n = teamFrom(DEFAULTS[league][i], league);
+        Object.assign(S[s], { abbr: n.abbr, city: n.city, name: n.name, c1: n.c1, c2: n.c2 });
+      }
+    });
+    if (S.quarter > maxQ()) S.quarter = maxQ();
+    if (S.quarter >= 5) { S.clockMs = periodLen(S.quarter); S.clockAt = null; S.clockFloor = 0; }
     commit();
   }
   function setSeason(season) {
@@ -652,6 +758,7 @@
   function endGame() {
     snapshot();
     S.clockMs = 0; S.clockAt = null; S.clockFloor = 0; stopPlay(); S.playAt = null;
+    S.final = true;
     fire(...finalBanner());
     commit();
   }
@@ -688,9 +795,11 @@
     }
     return (Math.floor(ms / 100) / 10).toFixed(1);
   }
-  const otName = (q) => playoff() ? ordinal(q - 4) + " OT" : "Overtime";
+  const otName = (q) => playoff() || college() ? ordinal(q - 4) + " OT" : "Overtime";
   function periodLabel(ms) {
     const q = S.quarter, tied = S.home.score === S.away.score;
+    if (S.final) return tied ? "Final / Tie" : q < 5 ? "Final" : college() ? "Final / " + (q - 4) + "OT" : "Final / OT";
+    if (collegeOT()) return q >= 7 ? "2-pt shootout" : "Overtime";
     if (ms <= 0) {
       if (q === 2) return "Halftime";
       if (q === 4) return tied ? "End of reg" : "Final";
@@ -706,7 +815,7 @@
   function renderClocks() {
     const ms = curClock(), running = clockRunning();
     const clock = $("clock");
-    clock.textContent = fmtClock(ms);
+    clock.textContent = collegeOT() ? (S.quarter - 4) + "OT" : fmtClock(ms);
     clock.classList.toggle("stopped", !running);
     clock.classList.toggle("low", ms > 0 && ms < 60000 && (S.quarter === 2 || S.quarter >= 4));
     $("qtr").textContent = periodLabel(ms);
@@ -715,8 +824,9 @@
     pc.classList.toggle("warn", ps <= 5);
     pc.classList.toggle("expired", pms <= 0);
     const cb = $("btn-clock");
-    cb.textContent = running ? "Stop clock" : "Start clock";
+    cb.textContent = collegeOT() ? "No clock in OT" : running ? "Stop clock" : "Start clock";
     cb.classList.toggle("running", running);
+    cb.disabled = collegeOT();
   }
 
   function render() {
@@ -744,11 +854,14 @@
       ctl.querySelector('[data-act="ball"]').classList.toggle("on", S.possession === side);
       ctl.querySelector('[data-act="to"]').textContent = "Timeout (" + t.timeouts + ")";
       const set = (a, v) => { const i = ctl.querySelector(`[data-act="${a}"]`); if (document.activeElement !== i) i.value = v; };
-      set("preset", TEAMS.some(x => x[0] === t.abbr && x[2] === t.name) ? t.abbr : "");
+      const sel = ctl.querySelector('[data-act="preset"]');
+      if (optsLeague !== S.league && document.activeElement !== sel) sel.innerHTML = optsFor(S.league);
+      set("preset", isPreset(t, S.league) ? t.abbr : "");
       set("record", t.record); set("name", t.name); set("abbr", t.abbr); set("c1", c1); set("c2", c2);
     });
 
-    $("downdist").textContent = ordinal(S.down) + " & " + S.toGo;
+    optsLeague = S.league;
+    $("downdist").textContent = college() && S.quarter >= 7 ? "2-pt try" : ordinal(S.down) + " & " + S.toGo;
     const sideAbbr = (S[S.side] || S.home).abbr;
     $("ballon").textContent = S.yard === 50 ? "50" : sideAbbr + " " + S.yard;
     const redzone = S.side !== S.possession && S.yard <= 20;
@@ -761,8 +874,13 @@
     $("btn-tenths").classList.toggle("on", !!S.tenths);
     $("btn-regular").classList.toggle("on", !playoff());
     $("btn-playoff").classList.toggle("on", playoff());
+    $("btn-nfl").classList.toggle("on", !college());
+    $("btn-college").classList.toggle("on", college());
+    $("season-row").hidden = college();
     $("season-tag").hidden = !playoff();
-    $("season-note").textContent = playoff()
+    $("season-note").textContent = college()
+      ? "College: untimed OT from the 25. TD in 2OT must go for 2; alternating 2-pt tries from 3OT. 1 timeout per OT, then 1 total from 3OT. No ties."
+      : playoff()
       ? "Playoffs: 15:00 OT periods until someone wins, 3 timeouts per two OT periods."
       : "Regular season: one 10:00 OT, 2 timeouts each, can end in a tie.";
     $("btn-qnext").disabled = S.quarter >= maxQ();
@@ -866,6 +984,8 @@
   $("btn-regular").onclick = () => setSeason("regular");
   $("btn-playoff").onclick = () => setSeason("playoff");
   $("btn-end").onclick = endGame;
+  $("btn-nfl").onclick = () => setLeague("nfl");
+  $("btn-college").onclick = () => setLeague("college");
   $("btn-whole").onclick = () => { if (S.tenths) { S.tenths = false; commit(); } };
   $("btn-tenths").onclick = () => { if (!S.tenths) { S.tenths = true; commit(); } };
   $("btn-qprev").onclick = () => setQuarter(S.quarter - 1);
@@ -924,10 +1044,10 @@
     }
     newArmed = 0; btn.textContent = "New game";
     snapshot();
-    const keep = { away: S.away, home: S.home }, rev = S.rev, season = S.season;
+    const keep = { away: S.away, home: S.home }, rev = S.rev, season = S.season, league = S.league, tenths = S.tenths;
     S = freshState();
     SIDES.forEach(s => Object.assign(S[s], keep[s], { score: 0, timeouts: 3 }));
-    S.rev = rev; S.season = season;
+    S.rev = rev; S.season = season; S.league = league; S.tenths = tenths;
     commit();
   };
 
