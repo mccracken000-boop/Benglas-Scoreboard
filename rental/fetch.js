@@ -4,7 +4,7 @@
 // Needs RENTCAST_API_KEY, unless a network proxy adds the key. --budget caps the requests in one run.
 // usage.json counts requests per calendar month, and no run goes past MONTHLY in total.
 const fs = require('fs'), path = require('path');
-const AREAS = require('./areas.js');
+const AREAS = require('./areas.js'), Deal = require('./engine.js');
 const API = 'https://api.rentcast.io/v1', MONTHLY = 50; // RentCast's free plan
 const USAGE = path.join(__dirname, 'usage.json');
 
@@ -31,11 +31,13 @@ function toHome(l, value, rent, areaId) {
   };
 }
 
-// Cheapest against the ZIP's typical 3-bed price first. Under 40% of typical is usually a wreck or an error.
-function pick(listings, area, { max, beds, limit }) {
+// Location first: only ZIPs that could pass it cost any requests. Then cheapest against the ZIP's typical
+// 3-bed price, which finds the tired house in the good area. Under 40% of typical is usually a wreck or an error.
+function pick(listings, area, { max, beds, limit }, mid = Deal.middle(AREAS)) {
+  const red = Object.fromEntries(Deal.CHECKS.filter((c) => c.place).map((c) => [c.key, c.ok]));
+  const passes = (z) => z && Deal.areaScore(z, mid) >= red.area && (z.schools ?? 5) >= red.schools && (z.crime ?? 0) <= red.crime;
   const ratio = (l) => l.price / area.zips[l.zipCode].typical;
-  return listings.filter((l) => area.zips[l.zipCode] && l.price > 0 && l.price <= max && (l.bedrooms || 0) >= beds
-    && !(area.zips[l.zipCode].schools < 3 && area.zips[l.zipCode].schools !== null) && ratio(l) >= 0.4)
+  return listings.filter((l) => passes(area.zips[l.zipCode]) && l.price > 0 && l.price <= max && (l.bedrooms || 0) >= beds && ratio(l) >= 0.4)
     .sort((a, b) => ratio(a) - ratio(b)).slice(0, limit);
 }
 

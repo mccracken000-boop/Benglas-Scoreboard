@@ -30,10 +30,13 @@ Unofficial fan project, not affiliated with Major League Baseball or its clubs.
 
 `rental/` is a separate app that scores rental homes green, yellow or red. Open `rental/index.html`.
 
+Location is judged first: violent crime, schools and neighborhood class can each rule a home out whatever the price.
+The app then works out the cash each home needs to pay its own way. There is no cash limit.
+
 | File | Purpose |
 | --- | --- |
 | `rental/engine.js` | Costs, checks and verdict. Thresholds are in `CHECKS`, assumptions in `DEFAULTS` |
 | `rental/listings.js` | The homes. The first set came from web search, with estimated rents |
-| `rental/areas.js` | Search areas: ZIPs, towns, school ratings, typical prices. Add a block for a new area |
+| `rental/areas.js` | Search areas: ZIPs, towns, school ratings, typical prices, violent crime where found. Add a block for a new area |
 | `rental/fetch.js` | Replaces one area's homes with RentCast data: `RENTCAST_API_KEY=... node rental/fetch.js --area nky` |
 | `rental/usage.json` | RentCast requests used each month. The feed stops at 50. Commit it after each run |

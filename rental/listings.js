@@ -27,7 +27,7 @@ const LISTINGS = {
    "value": 270000,
    "rent": 2400,
    "url": "https://www.stessa.com/investment-properties/2120-pogue-ave-cincinnati-oh-45208/details/2zCttUM2gyvD",
-   "note": "",
+   "note": "Repairs are set to $60,000, a rough guess at $45 a sq ft for an as-is rehab.",
    "listed": "2025-08-12",
    "firstPrice": 275000,
    "priceStory": "$275,000, then $225,000.",
@@ -41,7 +41,8 @@ const LISTINGS = {
    "rentLow": 2020,
    "rentHigh": 2780,
    "valueLow": 210000,
-   "valueHigh": 330000
+   "valueHigh": 330000,
+   "repairs": 60000
   },
   {
    "id": "2717-W-North-Bend-Rd,-Cincinnati,-OH-45239",
@@ -142,7 +143,7 @@ const LISTINGS = {
    "nearRentText": "Montana Ave 3-beds asking $1,500, $1,650 and $1,529 to $1,850",
    "nearValue": 157500,
    "nearValueText": "Montana Ave 3-bed sales in 2026: $118,500, $140,000, $175,000 and $205,000",
-   "areaNote": "City police report for Westwood, to mid-May 2026: violent crime up 16% on the year before, property crime down 13%."
+   "areaNote": ""
   },
   {
    "id": "1096-Birney-Ln,-Anderson-Township,-OH-45230",
@@ -160,7 +161,7 @@ const LISTINGS = {
    "value": 325000,
    "rent": 2180,
    "url": "",
-   "note": "",
+   "note": "Repairs are set to $60,000, a rough guess at $40 a sq ft for a handyman special.",
    "listed": "2026-12-08",
    "firstPrice": null,
    "priceStory": "",
@@ -174,7 +175,12 @@ const LISTINGS = {
    "rentLow": 2040,
    "rentHigh": 2320,
    "valueLow": 300000,
-   "valueHigh": 350000
+   "valueHigh": 350000,
+   "schools": 5,
+   "district": "Forest Hills Local (likely)",
+   "repairs": 60000,
+   "nearRent": 1895,
+   "nearRentText": "Redfin typical 3-bed rent in Anderson Township"
   },
   {
    "id": "3300-Dickinson-Rd,-Green-Township,-OH-45211",
@@ -289,7 +295,7 @@ const LISTINGS = {
    "value": 273000,
    "rent": 1870,
    "url": "https://www.zillow.com/homedetails/1251-Eight-Mile-Rd-Cincinnati-OH-45255/34271430_zpid/",
-   "note": "",
+   "note": "Repairs are set to $65,000, a rough guess at $60 a sq ft for the work listed.",
    "listed": "2026-12-13",
    "firstPrice": 240000,
    "priceStory": "$240,000, $200,000, $180,000, then $160,000.",
@@ -303,7 +309,10 @@ const LISTINGS = {
    "rentLow": 1690,
    "rentHigh": 2050,
    "valueLow": 249000,
-   "valueHigh": 297000
+   "valueHigh": 297000,
+   "repairs": 65000,
+   "nearRent": 1850,
+   "nearRentText": "A 3-bed brick house on Wolfangel Rd asking $1,850"
   },
   {
    "id": "10859-Penarth-Dr,-Colerain-Township,-OH-45251",
@@ -352,7 +361,7 @@ const LISTINGS = {
    "value": 220000,
    "rent": 1730,
    "url": "https://www.mynkyhome.com/homes/covington-ky/4347-huntington-avenue-covington-ky-41015/mls-642877",
-   "note": "Listing says kitchen, bath and mechanicals are updated. Some sites show a higher price. Likely Covington Independent schools, rated mostly orange and yellow: under 3 stars turns this red.",
+   "note": "Listing says kitchen, bath and mechanicals are updated. Some sites show a higher price.",
    "listed": "2026-05-21",
    "firstPrice": 169900,
    "priceStory": "$169,900 in May, $134,900 on Sept 4, then $117,400.",
@@ -366,7 +375,9 @@ const LISTINGS = {
    "rentLow": 1610,
    "rentHigh": 1850,
    "valueLow": 204000,
-   "valueHigh": 236000
+   "valueHigh": 236000,
+   "schools": 2,
+   "district": "Covington Independent (likely)"
   },
   {
    "id": "1103-Edwards-Rd,-Elsmere,-KY-41018",
@@ -428,7 +439,9 @@ const LISTINGS = {
    "rentLow": 1490,
    "rentHigh": 1650,
    "valueLow": 173000,
-   "valueHigh": 231000
+   "valueHigh": 231000,
+   "schools": 2,
+   "district": "Covington Independent (likely)"
   },
   {
    "id": "3912-Huntington-Ave,-Covington,-KY-41015",
@@ -445,7 +458,7 @@ const LISTINGS = {
    "value": 212000,
    "rent": 1680,
    "url": "https://www.mynkyhome.com/homes/covington-ky/3912-huntington-avenue-covington-ky-41015/mls-646197",
-   "note": "Likely Covington Independent schools, rated mostly orange and yellow: under 3 stars turns this red.",
+   "note": "",
    "listed": "2026-08-30",
    "firstPrice": 189900,
    "priceStory": "$189,900 in late August, then $139,900.",
@@ -459,7 +472,9 @@ const LISTINGS = {
    "rentLow": 1590,
    "rentHigh": 1770,
    "valueLow": 184000,
-   "valueHigh": 240000
+   "valueHigh": 240000,
+   "schools": 2,
+   "district": "Covington Independent (likely)"
   },
   {
    "id": "121-E-32nd-St,-Latonia,-KY-41015",
@@ -490,7 +505,9 @@ const LISTINGS = {
    "rentLow": 1430,
    "rentHigh": 1590,
    "valueLow": 167000,
-   "valueHigh": 209000
+   "valueHigh": 209000,
+   "schools": 2,
+   "district": "Covington Independent (likely)"
   },
   {
    "id": "2792-Madison-Ave,-Latonia,-KY-41015",
@@ -521,7 +538,9 @@ const LISTINGS = {
    "rentLow": 1450,
    "rentHigh": 1610,
    "valueLow": 160000,
-   "valueHigh": 202000
+   "valueHigh": 202000,
+   "schools": 2,
+   "district": "Covington Independent (likely)"
   },
   {
    "id": "126-Idlewood-Dr,-Covington,-KY-41017",
@@ -552,7 +571,9 @@ const LISTINGS = {
    "rentLow": 1610,
    "rentHigh": 1990,
    "valueLow": 225000,
-   "valueHigh": 261000
+   "valueHigh": 261000,
+   "crime": 80,
+   "crimeText": "City of Covington as a whole, 288 per 100,000 in 2024. This address is at the quieter south end"
   },
   {
    "id": "9163-Blue-Ridge-Dr,-Covington,-KY-41017",
@@ -583,7 +604,9 @@ const LISTINGS = {
    "rentLow": 1770,
    "rentHigh": 2150,
    "valueLow": 303000,
-   "valueHigh": 375000
+   "valueHigh": 375000,
+   "crime": 80,
+   "crimeText": "City of Covington as a whole, 288 per 100,000 in 2024. This address is at the quieter south end"
   },
   {
    "id": "9913-Cobblestone-Blvd,-Independence,-KY-41051",
@@ -663,7 +686,7 @@ const LISTINGS = {
    "value": 260000,
    "rent": 1740,
    "url": "",
-   "note": "",
+   "note": "Repairs are set to $42,000, a rough guess at $45 a sq ft. Other Burlington 3-beds ask $1,995 to $2,267, above this rent estimate, but most have more baths and space.",
    "listed": "2026-11-10",
    "firstPrice": 185000,
    "priceStory": "$185,000, $175,000, then $165,000. One site shows $155,000.",
@@ -677,7 +700,8 @@ const LISTINGS = {
    "rentLow": 1520,
    "rentHigh": 1960,
    "valueLow": 245000,
-   "valueHigh": 275000
+   "valueHigh": 275000,
+   "repairs": 42000
   },
   {
    "id": "776-E-10th-St,-Newport,-KY-41071",
@@ -695,7 +719,7 @@ const LISTINGS = {
    "value": 253000,
    "rent": 2260,
    "url": "https://www.mynkyhome.com/homes/newport-ky/776-e-10th-street-newport-ky-41071/mls-644059",
-   "note": "Tenant in place, so read the lease and the real rent. Price has dropped about $30,000. Likely Newport Independent schools, the lowest rated in the region: entering 2 stars turns this red.",
+   "note": "Newport Independent is the lowest rated district in the region.",
    "listed": "2026-06-25",
    "firstPrice": 175000,
    "priceStory": "$175,000, $145,000 on Sept 1, then $141,700.",
@@ -709,7 +733,9 @@ const LISTINGS = {
    "rentLow": 1880,
    "rentHigh": 2640,
    "valueLow": 223000,
-   "valueHigh": 283000
+   "valueHigh": 283000,
+   "schools": 2,
+   "district": "Newport Independent"
   }
  ]
 };

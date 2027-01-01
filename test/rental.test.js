@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert');
 const D = require('../rental/engine.js'), F = require('../rental/fetch.js'), L = require('../rental/listings.js');
-const good = { price: 120000, value: 160000, rent: 1900, tax: 2400, schools: 4, area: 4 };
+const good = { price: 120000, value: 160000, rent: 1900, tax: 2400, schools: 4, area: 4, crime: 40 };
 
 test('loan payment and balance match known figures', () => {
   assert.ok(Math.abs(D.payment(100000, 6, 30) - 599.55) < 0.01);
@@ -18,9 +18,8 @@ test('missing value or neighborhood blocks green', () => {
 });
 test('one deal breaker is red', () => {
   assert.strictEqual(D.evaluate({ ...good, schools: 2 }, {}).light, 'red');
-  assert.strictEqual(D.evaluate({ ...good, rent: 900 }, {}).light, 'red');
-  assert.strictEqual(D.evaluate(good, { downPct: 10 }).light, 'red');
-  assert.strictEqual(D.evaluate(good, { cash: 30000 }).light, 'red');
+  assert.strictEqual(D.evaluate({ ...good, rent: 500 }, {}).light, 'red');
+  assert.strictEqual(D.evaluate(good, { downPct: 10, fixed: true, rate: 3, closingPct: 0 }).light, 'red');
 });
 test('max offer sits on the boundary', () => {
   const h = { ...good, price: 220000, value: 225000 };
@@ -28,11 +27,16 @@ test('max offer sits on the boundary', () => {
   assert.strictEqual(D.evaluate(h, {}, p).light, 'green');
   assert.notStrictEqual(D.evaluate(h, {}, p + 1000).light, 'green');
 });
-test('break-even down payment leaves zero cash flow', () => {
-  const h = { ...good, price: 220000 }, d = D.breakEvenDown(h, {});
-  assert.ok(Math.abs(D.evaluate(h, { downPct: d }).cashFlow) < 0.01);
+test('cash is found, not assumed: the down payment rises until the home pays its way', () => {
+  const h = { ...good, price: 220000, value: 250000 }, e = D.evaluate(h, {});
+  assert.ok(e.downPct > 25 && e.cashFlow >= 99.99 && e.noi / 12 / e.pi >= 1.1499);
+  assert.ok(Math.abs(e.cashNeeded - (e.down + e.closing + e.repairs + e.reserve)) < 1e-6);
+  assert.ok(D.evaluate(h, { fixed: true }).cashFlow < 0);
+  const o = D.cashOptions(h, {});
+  assert.deepStrictEqual(o.map((x) => x.name), ['Smallest down payment', 'Breaks even', 'Pays its own way', 'No loan']);
+  assert.ok(Math.abs(o[1].cashFlow) < 0.01 && o.every((x, i) => !i || x.cashNeeded > o[i - 1].cashNeeded));
 });
-test('irr', () => assert.ok(Math.abs(D.irr([-100, 10, 110]) - 10) < 1e-6));
+test('irr', () => assert.ok(D.irr([-1, 50]) > 4000 && Math.abs(D.irr([-100, 10, 110]) - 10) < 1e-6));
 test('every listing scores without NaN', () => {
   for (const h of L.homes) { const e = D.evaluate(h, {}); assert.ok(Number.isFinite(e.cashFlow)); assert.ok(Number.isFinite(D.hold(h, {}, 10).profit)); }
 });
@@ -87,21 +91,27 @@ test('listing facts keep foreclosure label, dates and price history', () => {
   assert.deepStrictEqual([f.distress.label, f.listed, f.firstPrice, f.priceStory, f.agent], ['Foreclosure', '2026-12-01', 100, '$100 on 2026-10-01, $95 on 2026-12-01.', 'A']);
   assert.ok(!('distress' in F.listingFacts({ price: 90, listingType: 'Standard' })));
 });
-const montana = { ...L.homes.find((h) => h.address.startsWith('2484')), state: 'OH', schools: 3 };
-test('money and location get their own lights, and the blocker is named', () => {
+const montana = { ...L.homes.find((h) => h.address.startsWith('2484')), state: 'OH', schools: 3, crime: 272, areaEst: 2.5 };
+test('great money in a bad area is red, and money still reads green', () => {
   const e = D.evaluate(montana, {});
-  assert.deepStrictEqual([e.money, e.location, e.light], ['green', 'yellow', 'yellow']);
-  assert.deepStrictEqual(D.blockers(montana, {}).map((b) => [b.key, b.flips]), [['area', true]]);
-  assert.strictEqual(D.evaluate({ ...montana, area: 3 }, {}).light, 'green');
+  assert.deepStrictEqual([e.money, e.location, e.light, e.negotiate], ['green', 'red', 'red', false]);
 });
-test('a low estimated neighborhood holds back green but is not a deal breaker; your own low score is', () => {
-  assert.strictEqual(D.evaluate({ ...montana, areaEst: 2 }, {}).light, 'yellow');
-  assert.strictEqual(D.evaluate({ ...montana, areaEst: 4 }, {}).light, 'green');
-  assert.strictEqual(D.evaluate({ ...montana, areaEst: 4, area: 2 }, {}).light, 'red');
+test('each location check alone is a deal breaker', () => {
+  for (const x of [{ crime: 120 }, { schools: 2 }, { area: 2 }]) assert.strictEqual(D.evaluate({ ...good, ...x }, {}).light, 'red');
+  for (const x of [{ crime: null }, { schools: null }, { area: 3 }, { schools: 3 }]) assert.strictEqual(D.evaluate({ ...good, ...x }, {}).light, 'yellow');
+  assert.deepStrictEqual(D.blockers({ ...good, crime: null }, {}).map((b) => [b.key, b.flips]), [['crime', true]]);
 });
-test('area score centers on the middle ZIP', () => assert.deepStrictEqual([D.areaScore(280, 280), D.areaScore(200, 280), D.areaScore(560, 280), D.areaScore(50, 280)], [3, 2, 5, 1]));
+test('good area at the wrong price is a negotiation; a bad area never is', () => {
+  const h = { ...good, price: 230000, value: 230000, rent: 1500, tax: 2400 }, e = D.evaluate(h, {});
+  assert.deepStrictEqual([e.money, e.light, e.negotiate], ['red', 'yellow', true]);
+  assert.deepStrictEqual([D.evaluate({ ...h, crime: 200 }, {}).light, D.evaluate({ ...h, price: 330000, value: 230000 }, {}).light], ['red', 'red']);
+});
+test('area score blends price and schools', () => {
+  assert.deepStrictEqual([D.areaScore({ typical: 280, schools: 4 }, 280), D.areaScore({ typical: 280, schools: null }, 280), D.areaScore({ typical: 200, schools: 2 }, 280)], [3.5, 3, 2]);
+  assert.deepStrictEqual([5, 3.5, 3, 2, 1].map(D.areaClass), ['A', 'B', 'Borderline', 'C', 'D']);
+});
 test('limits sit on the edge of the money light', () => {
-  const l = D.limits(montana, {}), m = (x) => D.evaluate({ ...montana, ...x }, {}).money;
+  const l = D.limits(montana, {}), m = (x) => D.evaluate({ ...montana, ...x }, { fixed: true }).money;
   assert.deepStrictEqual([m({ rent: l.rentGreen }), m({ rent: l.rentGreen - 20 }), m({ rent: l.rentOk - 20 })], ['green', 'yellow', 'red']);
   assert.deepStrictEqual([m({ repairs: l.repairsGreen }), m({ repairs: l.repairsGreen + 1000 })], ['green', 'yellow']);
 });
