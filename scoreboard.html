@@ -166,6 +166,7 @@
   .flagtag { background: var(--flag); color: #111; font-weight: 700; letter-spacing: .2em; display: none !important; }
   .board.flag-on .flagtag { display: flex !important; animation: blink 1s steps(2) infinite; }
   .redzone { color: var(--red) !important; }
+  .seasontag { color: var(--led); font-weight: 600; letter-spacing: .2em; }
 
   .banner {
     --bc: #000; --bt: #fff;
@@ -283,6 +284,7 @@
     <div class="situation">
       <div><b id="downdist">1st &amp; 10</b></div>
       <div><span class="lbl">Ball on</span><b id="ballon">CIN 25</b></div>
+      <div class="seasontag" id="season-tag" hidden>Playoffs</div>
       <div class="flagtag">Flag</div>
     </div>
     <div class="banner" id="banner"><div class="big" id="banner-big"></div><div class="sub" id="banner-sub"></div></div>
@@ -360,6 +362,13 @@
         <button class="grow" id="btn-new">New game</button>
       </div>
       <div class="row">
+        <span class="lbl">Season</span>
+        <button class="grow" id="btn-regular">Regular</button>
+        <button class="grow" id="btn-playoff">Playoffs</button>
+      </div>
+      <div class="row kbd" id="season-note"></div>
+      <div class="row">
+        <button class="grow" id="btn-end">End game</button>
         <button class="grow" id="btn-fs2">Fullscreen</button>
       </div>
       <div class="row kbd" id="savenote">Changes go live to every screen showing the TV board.</div>
@@ -394,6 +403,14 @@
     ["TEN","Tennessee","Titans","#0C2340","#4B92DB"],["WAS","Washington","Commanders","#5A1414","#FFB612"],
   ];
   const QMS = 15 * 60 * 1000, OTMS = 10 * 60 * 1000;
+  /* NFL overtime rules. Regular season: one 10:00 OT, 2 timeouts each, can end tied.
+     Playoffs: 15:00 OT periods until there's a winner; 3 timeouts each per pair of OT periods,
+     with a two-minute warning at the end of every second OT period. */
+  const playoff = () => S.season === "playoff";
+  const maxQ = () => playoff() ? 14 : 5;
+  const periodLen = (q) => q <= 4 || playoff() ? QMS : OTMS;
+  const hasTwoMin = (q) => q === 2 || q === 4 || (q >= 5 && (!playoff() || (q - 4) % 2 === 0));
+  const timeoutReset = (q) => q === 3 ? 3 : q < 5 ? 0 : playoff() ? ((q - 4) % 2 === 1 ? 3 : 0) : (q === 5 ? 2 : 0);
   const KEY = "gameday-scoreboard-v2", OLDKEY = "gameday-scoreboard-v1", MODEKEY = "gameday-mode";
   const SIDES = ["away", "home"];
   const CID = Math.random().toString(36).slice(2, 10);
@@ -411,12 +428,14 @@
     away: teamFrom("PIT"), home: teamFrom("CIN"),
     quarter: 1, clockMs: QMS, clockAt: null, clockFloor: 0, playMs: 40000, playAt: null,
     possession: "home", down: 1, toGo: "10", side: "home", yard: 25, flag: false,
-    ev: null, rev: 0, by: "",
+    season: "regular", ev: null, rev: 0, by: "",
   });
   const normalize = (d) => {
     const s = Object.assign(freshState(), JSON.parse(JSON.stringify(d)));
     SIDES.forEach(k => { s[k] = Object.assign(freshState()[k], s[k]); });
     delete s.twoMinDone;
+    if (s.season !== "playoff") s.season = "regular";
+    s.quarter = Math.max(1, Math.min(14, parseInt(s.quarter, 10) || 1));
     return s;
   };
 
@@ -581,7 +600,7 @@
     const ms = curClock();
     if (ms <= 0) return;
     S.clockMs = ms; S.clockAt = now();
-    S.clockFloor = (S.quarter === 2 || S.quarter === 4) && ms > 120000 ? 120000 : 0;
+    S.clockFloor = hasTwoMin(S.quarter) && ms > 120000 ? 120000 : 0;
   }
   function stopClock() { if (S.clockAt != null) { S.clockMs = curClock(); S.clockAt = null; } }
   function stopPlay() { S.playMs = curPlay(); S.playAt = null; }
@@ -609,11 +628,32 @@
   function setQuarter(q) {
     snapshot();
     const prev = S.quarter;
-    S.quarter = Math.max(1, Math.min(5, q));
-    S.clockMs = S.quarter === 5 ? OTMS : QMS; S.clockAt = null; S.clockFloor = 0;
+    S.quarter = Math.max(1, Math.min(maxQ(), q));
+    S.clockMs = periodLen(S.quarter); S.clockAt = null; S.clockFloor = 0;
     S.playMs = 40000; S.playAt = null;
-    if (S.quarter > prev && (S.quarter === 3 || S.quarter === 5)) SIDES.forEach(s => S[s].timeouts = S.quarter === 5 ? 2 : 3);
+    const tos = timeoutReset(S.quarter);
+    if (S.quarter > prev && tos) SIDES.forEach(s => S[s].timeouts = tos);
     commit();
+  }
+  function setSeason(season) {
+    if (S.season === season) return;
+    snapshot();
+    S.season = season;
+    if (S.quarter > maxQ()) S.quarter = maxQ();
+    if (S.quarter >= 5 && S.clockAt == null && S.clockMs === (season === "playoff" ? OTMS : QMS)) S.clockMs = periodLen(S.quarter);
+    commit();
+  }
+  function endGame() {
+    snapshot();
+    S.clockMs = 0; S.clockAt = null; S.clockFloor = 0; stopPlay(); S.playAt = null;
+    fire(...finalBanner());
+    commit();
+  }
+  function finalBanner() {
+    const a = S.away, h = S.home;
+    if (a.score === h.score) return ["Final", "Tie " + a.score + "–" + h.score, "#1a1f27", "#ffffff"];
+    const w = h.score > a.score ? h : a;
+    return ["Final", w.name + " win " + Math.max(a.score, h.score) + "–" + Math.min(a.score, h.score), w.c1];
   }
   function parseClock(v) {
     v = v.trim(); if (!v) return null;
@@ -642,15 +682,19 @@
     }
     return (Math.floor(ms / 100) / 10).toFixed(1);
   }
+  const otName = (q) => playoff() ? ordinal(q - 4) + " OT" : "Overtime";
   function periodLabel(ms) {
-    const q = S.quarter;
+    const q = S.quarter, tied = S.home.score === S.away.score;
     if (ms <= 0) {
       if (q === 2) return "Halftime";
-      if (q === 4) return S.home.score === S.away.score ? "End of reg" : "Final";
-      if (q === 5) return "Final / OT";
+      if (q === 4) return tied ? "End of reg" : "Final";
+      if (q >= 5) {
+        if (!tied) return "Final / OT";
+        return playoff() ? "End " + otName(q) : "Final / Tie";
+      }
       return "End " + ordinal(q);
     }
-    return q === 5 ? "Overtime" : ordinal(q) + " Qtr";
+    return q >= 5 ? otName(q) : ordinal(q) + " Qtr";
   }
 
   function renderClocks() {
@@ -707,6 +751,14 @@
 
     document.querySelectorAll("[data-down]").forEach(b => b.classList.toggle("on", +b.dataset.down === S.down));
     $("btn-flag").textContent = S.flag ? "Pick up flag" : "Throw flag";
+    $("btn-regular").classList.toggle("on", !playoff());
+    $("btn-playoff").classList.toggle("on", playoff());
+    $("season-tag").hidden = !playoff();
+    $("season-note").textContent = playoff()
+      ? "Playoffs: 15:00 OT periods until someone wins, 3 timeouts per two OT periods."
+      : "Regular season: one 10:00 OT, 2 timeouts each, can end in a tie.";
+    $("btn-qnext").disabled = S.quarter >= maxQ();
+    $("btn-qprev").disabled = S.quarter <= 1;
     const sideSel = $("in-side");
     if (document.activeElement !== sideSel) {
       sideSel.innerHTML = SIDES.map(s => `<option value="${s}">${esc(S[s].abbr)}</option>`).join("");
@@ -727,8 +779,8 @@
       else {
         const lbl = periodLabel(0);
         if (lbl.startsWith("Final")) {
-          const w = S.home.score > S.away.score ? S.home : S.away;
-          showBanner({ big: "Final", sub: w.name + " win " + Math.max(S.home.score, S.away.score) + "–" + Math.min(S.home.score, S.away.score), c: w.c1 });
+          const [big, sub, c, t] = finalBanner();
+          showBanner({ big, sub, c, t });
         } else showBanner({ big: lbl, sub: S.away.abbr + " " + S.away.score + " · " + S.home.abbr + " " + S.home.score, c: "#1a1f27", t: "#ffffff" });
       }
       if (canControl() && document.body.classList.contains("mode-controls")) {
@@ -803,6 +855,9 @@
   document.addEventListener("webkitfullscreenchange", fsLabel);
   $("btn-clock").onclick = toggleClock;
   $("btn-qnext").onclick = () => setQuarter(S.quarter + 1);
+  $("btn-regular").onclick = () => setSeason("regular");
+  $("btn-playoff").onclick = () => setSeason("playoff");
+  $("btn-end").onclick = endGame;
   $("btn-qprev").onclick = () => setQuarter(S.quarter - 1);
   $("btn-setclock").onclick = () => {
     const inp = $("in-clock"), ms = parseClock(inp.value);
@@ -859,10 +914,10 @@
     }
     newArmed = 0; btn.textContent = "New game";
     snapshot();
-    const keep = { away: S.away, home: S.home }, rev = S.rev;
+    const keep = { away: S.away, home: S.home }, rev = S.rev, season = S.season;
     S = freshState();
     SIDES.forEach(s => Object.assign(S[s], keep[s], { score: 0, timeouts: 3 }));
-    S.rev = rev;
+    S.rev = rev; S.season = season;
     commit();
   };
 
