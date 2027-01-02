@@ -285,6 +285,7 @@
       <div><b id="downdist">1st &amp; 10</b></div>
       <div><span class="lbl">Ball on</span><b id="ballon">CIN 25</b></div>
       <div class="seasontag" id="season-tag" hidden>Playoffs</div>
+      <div class="seasontag" id="live-tag" hidden>ESPN live</div>
       <div class="flagtag">Flag</div>
     </div>
     <div class="banner" id="banner"><div class="big" id="banner-big"></div><div class="sub" id="banner-sub"></div></div>
@@ -382,6 +383,16 @@
         <button class="grow" id="btn-fs2">Fullscreen</button>
       </div>
       <div class="row kbd" id="savenote">Changes go live to every screen showing the TV board.</div>
+    </div>
+
+    <div class="card" id="live-card">
+      <h2>Live feed · ESPN</h2>
+      <div class="row">
+        <select id="live-game" aria-label="Live game"><option value="">Tap Load games</option></select>
+        <button id="btn-live-load">Load games</button>
+      </div>
+      <div class="row"><button class="primary grow" id="btn-live">Go live</button></div>
+      <div class="row kbd" id="live-status">Follows a real NFL or college game: score, clock, quarter, possession, down and distance, and timeouts. Updates every 15 seconds.</div>
     </div>
   </div>
 </div>
@@ -514,7 +525,8 @@
     away: teamFrom("PIT", "nfl"), home: teamFrom("CIN", "nfl"),
     quarter: 1, clockMs: QMS, clockAt: null, clockFloor: 0, playMs: 40000, playAt: null,
     possession: "home", down: 1, toGo: "10", side: "home", yard: 25, flag: false,
-    season: "regular", tenths: false, final: false, ev: null, rev: 0, by: "",
+    season: "regular", tenths: false, final: false, label: null, live: { on: false, id: "", lg: "" },
+    ev: null, rev: 0, by: "",
   });
   const normalize = (d) => {
     const s = Object.assign(freshState(), JSON.parse(JSON.stringify(d)));
@@ -522,6 +534,9 @@
     delete s.twoMinDone;
     if (s.season !== "playoff") s.season = "regular";
     if (s.league !== "college") s.league = "nfl";
+    s.label = typeof s.label === "string" ? s.label.slice(0, 40) : null;
+    const lv = s.live && typeof s.live === "object" ? s.live : {};
+    s.live = { on: lv.on === true, id: String(lv.id || "").slice(0, 20), lg: lv.lg === "college" ? "college" : "nfl" };
     s.tenths = s.tenths === true;
     s.quarter = Math.max(1, Math.min(14, parseInt(s.quarter, 10) || 1));
     return s;
@@ -798,6 +813,7 @@
   const otName = (q) => playoff() || college() ? ordinal(q - 4) + " OT" : "Overtime";
   function periodLabel(ms) {
     const q = S.quarter, tied = S.home.score === S.away.score;
+    if (S.label) return S.label;
     if (S.final) return tied ? "Final / Tie" : q < 5 ? "Final" : college() ? "Final / " + (q - 4) + "OT" : "Final / OT";
     if (collegeOT()) return q >= 7 ? "2-pt shootout" : "Overtime";
     if (ms <= 0) {
@@ -878,6 +894,10 @@
     $("btn-college").classList.toggle("on", college());
     $("season-row").hidden = college();
     $("season-tag").hidden = !playoff();
+    $("live-tag").hidden = !S.live.on;
+    const lb = $("btn-live");
+    lb.textContent = S.live.on ? "Stop live feed" : "Go live";
+    lb.classList.toggle("running", S.live.on);
     $("season-note").textContent = college()
       ? "College: untimed OT from the 25. TD in 2OT must go for 2; alternating 2-pt tries from 3OT. 1 timeout per OT, then 1 total from 3OT. No ties."
       : playoff()
@@ -984,8 +1004,146 @@
   $("btn-regular").onclick = () => setSeason("regular");
   $("btn-playoff").onclick = () => setSeason("playoff");
   $("btn-end").onclick = endGame;
-  $("btn-nfl").onclick = () => setLeague("nfl");
-  $("btn-college").onclick = () => setLeague("college");
+  $("btn-nfl").onclick = () => { stopLive(); setLeague("nfl"); };
+  $("btn-college").onclick = () => { stopLive(); setLeague("college"); };
+
+  /* ---------- Live feed from ESPN's public scoreboard data ----------
+     Whichever controls screen is open fetches the game and writes it into the shared game,
+     so the TV board follows without fetching anything itself. */
+  const ESPN = {
+    nfl: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+    college: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=80&limit=300",
+  };
+  let polling = false, lastLive = "";
+  const setLive = (msg) => { $("live-status").textContent = msg; };
+  const cleanHex = (c) => hex("#" + String(c || "").replace(/^#/, ""), null);
+  const timeStr = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  async function espn(league) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
+    try {
+      const r = await fetch(ESPN[league], { signal: c.signal, cache: "no-store" });
+      if (!r.ok) throw new Error("ESPN returned " + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+  const failMsg = (e) => "Couldn't reach ESPN" + (e && e.name === "AbortError" ? " (timed out)" : "") +
+    ". The board keeps working by hand; try again in a moment.";
+  function gameLine(ev) {
+    const ty = (ev.status && ev.status.type) || {};
+    const when = ty.state === "pre"
+      ? new Date(ev.date).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })
+      : (ty.shortDetail || "");
+    return (ev.shortName || ev.name || "Game") + " · " + when;
+  }
+  async function loadGames() {
+    setLive("Loading games from ESPN…");
+    try {
+      const d = await espn(S.league);
+      const evs = (d.events || []).filter(ev => ev && ev.id);
+      const sel = $("live-game");
+      sel.innerHTML = evs.length
+        ? evs.map(ev => `<option value="${esc(ev.id)}">${esc(gameLine(ev))}</option>`).join("")
+        : `<option value="">No games listed right now</option>`;
+      if (S.live.id && evs.some(ev => String(ev.id) === S.live.id)) sel.value = S.live.id;
+      setLive(evs.length + " " + (college() ? "college" : "NFL") + " games. Pick one and tap Go live.");
+    } catch (e) { setLive(failMsg(e)); }
+  }
+  function applyEvent(ev) {
+    const comp = (ev.competitions || [])[0];
+    if (!comp) return;
+    const st = ev.status || comp.status || {}, ty = st.type || {}, sit = comp.situation || {};
+    const next = normalize(S), byId = {};
+    const before = { away: S.away.score, home: S.home.score, toA: S.away.timeouts, toH: S.home.timeouts };
+    (comp.competitors || []).forEach(c => {
+      const side = c.homeAway === "home" ? "home" : "away", t = c.team || {}, s = next[side];
+      byId[String(c.id || t.id)] = side;
+      s.abbr = String(t.abbreviation || s.abbr).slice(0, 5);
+      s.city = String(t.location || "").slice(0, 24);
+      s.name = String(t.name || t.shortDisplayName || s.name).slice(0, 24);
+      s.c1 = cleanHex(t.color) || s.c1;
+      s.c2 = cleanHex(t.alternateColor) || s.c2;
+      if (s.c2.toLowerCase() === s.c1.toLowerCase()) s.c2 = textOn(s.c1) === "#fff" ? "#ffffff" : "#111111";
+      const rec = (c.records || []).find(r => r.type === "total") || (c.records || [])[0];
+      s.record = rec && rec.summary ? String(rec.summary).slice(0, 12) : "";
+      s.score = Math.max(0, parseInt(c.score, 10) || 0);
+    });
+    if (typeof sit.awayTimeouts === "number") next.away.timeouts = Math.max(0, Math.min(3, sit.awayTimeouts));
+    if (typeof sit.homeTimeouts === "number") next.home.timeouts = Math.max(0, Math.min(3, sit.homeTimeouts));
+    const period = Math.max(1, Math.min(14, parseInt(st.period, 10) || 1));
+    next.quarter = ty.state === "pre" ? 1 : period;
+    next.clockMs = ty.state === "pre" ? QMS : Math.max(0, Math.round((Number(st.clock) || 0) * 1000));
+    next.clockAt = null; next.clockFloor = 0; next.playAt = null; next.flag = false;
+    if (sit.possession && byId[String(sit.possession)]) next.possession = byId[String(sit.possession)];
+    if (sit.down > 0) {
+      next.down = Math.min(4, sit.down);
+      next.toGo = /goal/i.test(sit.downDistanceText || sit.shortDownDistanceText || "") ? "Goal" : String(Math.max(1, sit.distance || 10));
+    }
+    const m = /^([A-Za-z&.\-]+)\s+(\d{1,2})$/.exec(String(sit.possessionText || "").trim());
+    if (m) {
+      const sd = SIDES.find(k => next[k].abbr.toUpperCase() === m[1].toUpperCase());
+      if (sd) { next.side = sd; next.yard = Math.max(1, Math.min(50, +m[2])); }
+    }
+    next.final = ty.state === "post";
+    next.label = ty.state === "pre" ? "Kickoff " + timeStr(new Date(ev.date))
+      : ty.name === "STATUS_HALFTIME" ? "Halftime"
+      : ty.state === "post" ? String(ty.shortDetail || "Final").slice(0, 40)
+      : ty.name === "STATUS_END_PERIOD" ? "End " + (period >= 5 ? "OT" : ordinal(period))
+      : null;
+    if (!college()) next.season = ev.season && ev.season.type === 3 ? "playoff" : "regular";
+
+    const key = JSON.stringify([next.away, next.home, next.quarter, next.clockMs, next.possession, next.down,
+      next.toGo, next.side, next.yard, next.final, next.label, next.season]);
+    if (key === lastLive) return;
+    const first = !lastLive;
+    lastLive = key;
+    next.rev = S.rev; next.by = S.by; next.ev = S.ev;
+    S = next;
+    if (!first) {
+      const playText = String((sit.lastPlay && sit.lastPlay.text) || "");
+      for (const k of SIDES) {
+        const d = S[k].score - (k === "away" ? before.away : before.home), t = S[k];
+        if (d >= 6) { fire("Touchdown", t.name, t.c1); break; }
+        if (d === 3) { fire("Field goal", "Good · " + t.name, t.c1); break; }
+        if (d === 2) { fire(/safety/i.test(playText) ? "Safety" : "2-pt good", t.name, t.c1); break; }
+        const toBefore = k === "away" ? before.toA : before.toH;
+        if (t.timeouts < toBefore) { fire("Timeout", t.name + " · " + t.timeouts + " left", t.c1); break; }
+      }
+    }
+    commit();
+  }
+  async function pollOnce() {
+    if (polling || !S.live.on || !canControl()) return;
+    polling = true;
+    try {
+      const d = await espn(S.live.lg);
+      const ev = (d.events || []).find(e => String(e.id) === S.live.id);
+      if (!ev) setLive("That game isn't in ESPN's current list any more. Load games to pick another.");
+      else {
+        applyEvent(ev);
+        setLive("Live from ESPN · updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) +
+          ". Buttons still work, but the next update replaces hand changes.");
+      }
+    } catch (e) { setLive(failMsg(e)); }
+    polling = false;
+  }
+  function stopLive() {
+    if (!S.live.on) return;
+    S.live = { on: false, id: "", lg: S.league }; S.label = null; lastLive = "";
+    commit();
+    setLive("Live feed off. You're running the board by hand.");
+  }
+  $("btn-live-load").onclick = loadGames;
+  $("btn-live").onclick = () => {
+    if (S.live.on) { stopLive(); return; }
+    const id = $("live-game").value;
+    if (!id) { loadGames(); return; }
+    snapshot();
+    S.live = { on: true, id: String(id).slice(0, 20), lg: S.league }; lastLive = "";
+    commit();
+    pollOnce();
+  };
+  setInterval(pollOnce, 15000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollOnce(); });
   $("btn-whole").onclick = () => { if (S.tenths) { S.tenths = false; commit(); } };
   $("btn-tenths").onclick = () => { if (!S.tenths) { S.tenths = true; commit(); } };
   $("btn-qprev").onclick = () => setQuarter(S.quarter - 1);
