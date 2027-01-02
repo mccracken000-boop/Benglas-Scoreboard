@@ -392,7 +392,7 @@
         <button id="btn-live-load">Load games</button>
       </div>
       <div class="row"><button class="primary grow" id="btn-live">Go live</button></div>
-      <div class="row kbd" id="live-status">Follows a real NFL or college game: score, clock, quarter, possession, down and distance, and timeouts. Updates every 15 seconds.</div>
+      <div class="row kbd" id="live-status">Follows a real NFL or college game: score, clock, quarter, possession, down and distance, and timeouts. Checks ESPN every 10 seconds; the clock ticks in between.</div>
     </div>
   </div>
 </div>
@@ -920,7 +920,7 @@
   let prevCur = null, prevAt = null;
   function tick() {
     const running = S.clockAt != null, c = curClock(), fl = floorOf();
-    if (running && prevAt === S.clockAt && prevCur != null && prevCur > fl && c <= fl) {
+    if (!S.live.on && running && prevAt === S.clockAt && prevCur != null && prevCur > fl && c <= fl) {
       if (fl === 120000) showBanner({ big: "Two-minute warning", sub: periodLabel(c), c: "#1a1f27", t: "#ffb22e" });
       else {
         const lbl = periodLabel(0);
@@ -1014,7 +1014,7 @@
     nfl: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
     college: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=80&limit=300",
   };
-  let polling = false, lastLive = "";
+  let polling = false, lastLive = "", prevLive = null;
   const setLive = (msg) => { $("live-status").textContent = msg; };
   const cleanHex = (c) => hex("#" + String(c || "").replace(/^#/, ""), null);
   const timeStr = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -1071,8 +1071,28 @@
     if (typeof sit.homeTimeouts === "number") next.home.timeouts = Math.max(0, Math.min(3, sit.homeTimeouts));
     const period = Math.max(1, Math.min(14, parseInt(st.period, 10) || 1));
     next.quarter = ty.state === "pre" ? 1 : period;
-    next.clockMs = ty.state === "pre" ? QMS : Math.max(0, Math.round((Number(st.clock) || 0) * 1000));
-    next.clockAt = null; next.clockFloor = 0; next.playAt = null; next.flag = false;
+    const espnMs = ty.state === "pre" ? QMS : Math.max(0, Math.round((Number(st.clock) || 0) * 1000));
+    /* ESPN only sends the time, not whether the clock is running. If it went down since the last
+       update in the same quarter, treat it as running and tick it locally until the next update,
+       never more than 20 seconds past ESPN's time and never through the two-minute warning. */
+    const inPlay = ty.state === "in" && ty.name === "STATUS_IN_PROGRESS" && espnMs > 0;
+    const same = prevLive && prevLive.id === S.live.id && prevLive.period === period;
+    const went = inPlay && same && espnMs < prevLive.ms;
+    /* ESPN's time can sit unchanged between its own refreshes while the clock is really running,
+       so keep ticking until it has been unchanged for 20 seconds. */
+    const hold = inPlay && same && espnMs === prevLive.ms && S.clockAt != null && now() - prevLive.at < 20000;
+    next.quarter = ty.state === "pre" ? 1 : period;
+    if (hold) {
+      next.clockMs = S.clockMs; next.clockAt = S.clockAt; next.clockFloor = S.clockFloor;
+    } else {
+      prevLive = { id: S.live.id, period, ms: espnMs, at: now() };
+      next.clockMs = espnMs;
+      if (went) {
+        next.clockAt = now();
+        next.clockFloor = Math.max(0, espnMs - 20000, hasTwoMin(period) && espnMs > 120000 ? 120000 : 0);
+      } else { next.clockAt = null; next.clockFloor = 0; }
+    }
+    next.playAt = null; next.flag = false;
     if (sit.possession && byId[String(sit.possession)]) next.possession = byId[String(sit.possession)];
     if (sit.down > 0) {
       next.down = Math.min(4, sit.down);
@@ -1091,7 +1111,7 @@
       : null;
     if (!college()) next.season = ev.season && ev.season.type === 3 ? "playoff" : "regular";
 
-    const key = JSON.stringify([next.away, next.home, next.quarter, next.clockMs, next.possession, next.down,
+    const key = JSON.stringify([next.away, next.home, next.quarter, next.clockMs, next.clockAt != null, next.possession, next.down,
       next.toGo, next.side, next.yard, next.final, next.label, next.season]);
     if (key === lastLive) return;
     const first = !lastLive;
@@ -1128,7 +1148,8 @@
   }
   function stopLive() {
     if (!S.live.on) return;
-    S.live = { on: false, id: "", lg: S.league }; S.label = null; lastLive = "";
+    S.live = { on: false, id: "", lg: S.league }; S.label = null; lastLive = ""; prevLive = null;
+    stopClock();
     commit();
     setLive("Live feed off. You're running the board by hand.");
   }
@@ -1138,11 +1159,12 @@
     const id = $("live-game").value;
     if (!id) { loadGames(); return; }
     snapshot();
-    S.live = { on: true, id: String(id).slice(0, 20), lg: S.league }; lastLive = "";
+    S.live = { on: true, id: String(id).slice(0, 20), lg: S.league }; lastLive = ""; prevLive = null;
     commit();
     pollOnce();
+    setTimeout(pollOnce, 5000);
   };
-  setInterval(pollOnce, 15000);
+  setInterval(pollOnce, 10000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pollOnce(); });
   $("btn-whole").onclick = () => { if (S.tenths) { S.tenths = false; commit(); } };
   $("btn-tenths").onclick = () => { if (!S.tenths) { S.tenths = true; commit(); } };
