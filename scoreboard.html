@@ -1026,8 +1026,10 @@
       return await r.json();
     } finally { clearTimeout(t); }
   }
-  const failMsg = (e) => "Couldn't reach ESPN" + (e && e.name === "AbortError" ? " (timed out)" : "") +
-    ". The board keeps working by hand; try again in a moment.";
+  const inClaude = /(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname) || !!window.claude;
+  const failMsg = (e) => inClaude && !(e && e.name === "AbortError")
+    ? "claude.ai doesn't let its pages reach ESPN, so the live feed can't run here. Open the scoreboard from its GitHub Pages link to use it."
+    : "Couldn't reach ESPN" + (e && e.name === "AbortError" ? " (timed out)" : "") + ". The board keeps working by hand; try again in a moment.";
   function gameLine(ev) {
     const ty = (ev.status && ev.status.type) || {};
     const when = ty.state === "pre"
